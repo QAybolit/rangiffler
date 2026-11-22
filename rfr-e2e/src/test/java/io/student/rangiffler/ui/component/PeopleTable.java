@@ -3,8 +3,12 @@ package io.student.rangiffler.ui.component;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import io.qameta.allure.Step;
+import org.junit.jupiter.api.function.Executable;
+
+import java.util.Arrays;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
 
 public final class PeopleTable {
 
@@ -24,25 +28,33 @@ public final class PeopleTable {
 
     @Step("Check that the table lists exactly the users {usernames}")
     public PeopleTable shouldHaveUsers(String... usernames) {
-        assertThat(rows).hasCount(usernames.length);
-        for (String username : usernames) {
-            assertThat(rowOf(username)).hasCount(1);
-        }
+        assertAll(
+                "The table does not list exactly the users " + Arrays.toString(usernames),
+                () -> assertThat(rows).hasCount(usernames.length),
+                () -> assertAll(
+                        "The table lacks the row of one of the users " + Arrays.toString(usernames),
+                        Arrays.stream(usernames).<Executable>map(username -> () -> assertThat(rowOf(username)).hasCount(1))
+                )
+        );
         return this;
     }
 
     @Step("Check that the table does not list the users {usernames}")
     public PeopleTable shouldNotHaveUsers(String... usernames) {
-        for (String username : usernames) {
-            assertThat(rowOf(username)).hasCount(0);
-        }
+        assertAll(
+                "The table lists a user who must be absent: " + Arrays.toString(usernames),
+                Arrays.stream(usernames).<Executable>map(username -> () -> assertThat(rowOf(username)).hasCount(0))
+        );
         return this;
     }
 
     @Step("Check that the table is empty")
     public PeopleTable shouldBeEmpty() {
-        assertThat(emptyState).isVisible();
-        assertThat(rows).hasCount(0);
+        assertAll(
+                "The table is not empty: the empty-state text is missing or rows are shown",
+                () -> assertThat(emptyState).isVisible(),
+                () -> assertThat(rows).hasCount(0)
+        );
         return this;
     }
 

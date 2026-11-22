@@ -5,8 +5,10 @@ import com.microsoft.playwright.options.AriaRole;
 import io.qameta.allure.Step;
 import io.student.rangiffler.domain.FriendStatus;
 import io.student.rangiffler.domain.PeopleButton;
+import org.junit.jupiter.api.function.Executable;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
 
 public final class PeopleRow {
 
@@ -53,13 +55,18 @@ public final class PeopleRow {
 
     @Step("Check that the row has the status {status}")
     public PeopleRow shouldHaveStatus(FriendStatus status) {
-        for (PeopleButton button : status.buttons()) {
-            assertThat(button(button)).isVisible();
-        }
-        for (PeopleButton button : status.absentButtons()) {
-            assertThat(button(button)).hasCount(0);
-        }
-        assertThat(waiting()).hasCount(status.waiting() ? 1 : 0);
+        assertAll(
+                "The row of the person does not have the status " + status,
+                () -> assertAll(
+                        "The row of the person lacks the buttons that the status " + status + " requires",
+                        status.buttons().stream().<Executable>map(button -> () -> assertThat(button(button)).isVisible())
+                ),
+                () -> assertAll(
+                        "The row of the person shows buttons that the status " + status + " forbids",
+                        status.absentButtons().stream().<Executable>map(button -> () -> assertThat(button(button)).hasCount(0))
+                ),
+                () -> assertThat(waiting()).hasCount(status.waiting() ? 1 : 0)
+        );
         return this;
     }
 

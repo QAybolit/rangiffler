@@ -9,9 +9,13 @@ import io.student.rangiffler.ui.component.Header;
 import io.student.rangiffler.ui.component.PhotoCard;
 import io.student.rangiffler.ui.component.Sidebar;
 
+import org.junit.jupiter.api.function.Executable;
+
+import java.util.Arrays;
 import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
 
 public final class MyTravelsPage {
 
@@ -55,18 +59,27 @@ public final class MyTravelsPage {
 
     @Step("Check that the feed lists exactly the photos {descriptions}")
     public MyTravelsPage shouldHavePhotos(String... descriptions) {
-        assertThat(photos).hasCount(descriptions.length);
-        for (String description : descriptions) {
-            assertThat(photos.filter(new Locator.FilterOptions().setHasText(description))).hasCount(1);
-        }
+        assertAll(
+                "The feed does not list exactly the photos " + Arrays.toString(descriptions),
+                () -> assertThat(photos).hasCount(descriptions.length),
+                () -> assertAll(
+                        "The feed lacks the card of one of the photos " + Arrays.toString(descriptions),
+                        Arrays.stream(descriptions).<Executable>map(
+                                description -> () -> assertThat(photos.filter(new Locator.FilterOptions().setHasText(description))).hasCount(1)
+                        )
+                )
+        );
         return this;
     }
 
     @Step("Check that the feed does not list the photos {descriptions}")
     public MyTravelsPage shouldNotHavePhotos(String... descriptions) {
-        for (String description : descriptions) {
-            assertThat(photos.filter(new Locator.FilterOptions().setHasText(description))).hasCount(0);
-        }
+        assertAll(
+                "The feed lists a photo that must be absent: " + Arrays.toString(descriptions),
+                Arrays.stream(descriptions).<Executable>map(
+                        description -> () -> assertThat(photos.filter(new Locator.FilterOptions().setHasText(description))).hasCount(0)
+                )
+        );
         return this;
     }
 
