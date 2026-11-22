@@ -5,8 +5,8 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import io.qameta.allure.Step;
 import io.student.rangiffler.config.TestConfig;
-import io.student.rangiffler.ui.component.Notification;
-import io.student.rangiffler.ui.component.PeopleButton;
+import io.student.rangiffler.domain.FriendStatus;
+import io.student.rangiffler.domain.Notification;
 import io.student.rangiffler.ui.component.PeopleTable;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
@@ -115,21 +115,9 @@ public final class PeoplePage {
         return this;
     }
 
-    @Step("Check that '{username}' has the buttons {buttons}")
-    public PeoplePage shouldHaveButtons(String username, PeopleButton... buttons) {
-        table.row(username).shouldHaveButtons(buttons);
-        return this;
-    }
-
-    @Step("Check that '{username}' does not have the buttons {buttons}")
-    public PeoplePage shouldNotHaveButtons(String username, PeopleButton... buttons) {
-        table.row(username).shouldNotHaveButtons(buttons);
-        return this;
-    }
-
-    @Step("Check that the invitation for '{username}' is waiting")
-    public PeoplePage shouldHaveInvitationSent(String username) {
-        table.row(username).shouldHaveInvitationSent();
+    @Step("Check that '{username}' has the status {status}")
+    public PeoplePage shouldHaveStatus(String username, FriendStatus status) {
+        table.row(username).shouldHaveStatus(status);
         return this;
     }
 

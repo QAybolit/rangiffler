@@ -1,4 +1,4 @@
-package io.student.rangiffler.ui.component;
+package io.student.rangiffler.domain;
 
 public enum Notification {
 
@@ -19,5 +19,10 @@ public enum Notification {
 
     public String text() {
         return text;
+    }
+
+    @Override
+    public String toString() {
+        return name() + "[text='" + text + "']";
     }
 }

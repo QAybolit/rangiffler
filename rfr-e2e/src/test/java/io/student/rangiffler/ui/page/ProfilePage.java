@@ -6,7 +6,7 @@ import com.microsoft.playwright.options.AriaRole;
 import io.qameta.allure.Step;
 import io.student.rangiffler.config.TestConfig;
 import io.student.rangiffler.ui.component.Header;
-import io.student.rangiffler.ui.component.Notification;
+import io.student.rangiffler.domain.Notification;
 
 import java.nio.file.Path;
 

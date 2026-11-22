@@ -3,6 +3,8 @@ package io.student.rangiffler.ui.component;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.options.AriaRole;
 import io.qameta.allure.Step;
+import io.student.rangiffler.domain.FriendStatus;
+import io.student.rangiffler.domain.PeopleButton;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
@@ -17,7 +19,7 @@ public final class PeopleRow {
     @Step("Click 'Add'")
     public PeopleRow clickAdd() {
         button(PeopleButton.ADD).click();
-        assertThat(root.getByText("Waiting...")).isVisible();
+        assertThat(waiting()).isVisible();
         return this;
     }
 
@@ -49,26 +51,20 @@ public final class PeopleRow {
         return this;
     }
 
-    @Step("Check that the row has the buttons {buttons}")
-    public PeopleRow shouldHaveButtons(PeopleButton... buttons) {
-        for (PeopleButton button : buttons) {
+    @Step("Check that the row has the status {status}")
+    public PeopleRow shouldHaveStatus(FriendStatus status) {
+        for (PeopleButton button : status.buttons()) {
             assertThat(button(button)).isVisible();
         }
-        return this;
-    }
-
-    @Step("Check that the row does not have the buttons {buttons}")
-    public PeopleRow shouldNotHaveButtons(PeopleButton... buttons) {
-        for (PeopleButton button : buttons) {
+        for (PeopleButton button : status.absentButtons()) {
             assertThat(button(button)).hasCount(0);
         }
+        assertThat(waiting()).hasCount(status.waiting() ? 1 : 0);
         return this;
     }
 
-    @Step("Check that the invitation is waiting")
-    public PeopleRow shouldHaveInvitationSent() {
-        assertThat(root.getByText("Waiting...")).isVisible();
-        return this;
+    private Locator waiting() {
+        return root.getByText("Waiting...");
     }
 
     private Locator button(PeopleButton button) {

@@ -14,6 +14,7 @@ One `src/test` source set, package `io.student.rangiffler`:
 | `jupiter/allure` | `EnvironmentFile`, the `environment.properties` of an Allure results directory |
 | `jupiter/stand` | Waiting for the stand without JUnit: `StandService` with `TcpService` and `HttpService`, `StandReadiness`; `StandReadinessTest`, `TcpServiceTest` and `HttpServiceTest` check them on fake services |
 | `utils` | Stateless static helpers, e.g. `RandomDataUtils` |
+| `domain` | What the application shows, as enums shared by Page Objects and tests: `Notification` (texts of notifications) and `PeopleButton` (buttons of a People row) and `FriendStatus` (the buttons and the Waiting chip a row has for each status) |
 | `ui` | `page` (Page Objects) and `component` (shared page parts) |
 | `test` | `BaseWebTest` and the tests, grouped by feature (`auth`, `profile`, `people`, ...) and `demo`, which shows every place for `@ExtendWith` |
 
