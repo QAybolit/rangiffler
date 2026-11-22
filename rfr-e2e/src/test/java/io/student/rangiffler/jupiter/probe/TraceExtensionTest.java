@@ -27,6 +27,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.platform.engine.discovery.DiscoverySelectors.selectClass;
 
 /**
@@ -160,24 +161,22 @@ class TraceExtensionTest {
     }
 
     @Test
-    @DisplayName("A trace whose folder cannot be created is reported with its full path")
+    @DisplayName("A trace whose folder cannot be created is reported with its path")
     void shouldReportPathWhenFolderIsBlocked() {
         block(TraceSamples.UnwritableSample.class);
 
-        assertEquals(
-                true,
+        assertTrue(
                 reported(TraceSamples.UnwritableSample.class, failure(run(TraceSamples.UnwritableSample.class))),
-                "Unsaved trace was not reported with its full path"
+                "Unsaved trace was not reported with its path"
         );
     }
 
     @Test
-    @DisplayName("A trace that Playwright cannot stop is reported with its full path")
+    @DisplayName("A trace that Playwright cannot stop is reported with its path")
     void shouldReportPathWhenPlaywrightCannotStopTrace() {
-        assertEquals(
-                true,
+        assertTrue(
                 reported(TraceSamples.ClosedContextSample.class, failure(run(TraceSamples.ClosedContextSample.class))),
-                "Trace that Playwright could not stop was not reported with its full path"
+                "Trace that Playwright could not stop was not reported with its path"
         );
     }
 
@@ -187,26 +186,41 @@ class TraceExtensionTest {
             daemon.setDaemon(true);
             return daemon;
         });
+        EngineExecutionResults results;
+        try {
+            results = execute(thread, sample);
+        } catch (RuntimeException failure) {
+            try {
+                stop(thread, sample);
+            } catch (RuntimeException stopping) {
+                failure.addSuppressed(stopping);
+            }
+            throw failure;
+        }
+        stop(thread, sample);
+        return results;
+    }
+
+    private static EngineExecutionResults execute(ExecutorService thread, Class<?> sample) {
         try {
             EngineExecutionResults results = thread.submit(() -> EngineTestKit.engine("junit-jupiter")
                     .selectors(selectClass(sample))
                     .configurationParameter("rfr.testkit", "true")
                     .execute()
             ).get(TestConfig.standTimeout().plus(Duration.ofMinutes(2)).toMillis(), TimeUnit.MILLISECONDS);
-            results.containerEvents().failed().stream()
-                    .map(event -> event.getRequiredPayload(TestExecutionResult.class).getThrowable().orElseThrow())
-                    .findFirst()
-                    .ifPresent(failure -> {
-                        throw new IllegalStateException("Sample " + sample.getSimpleName() + " did not start: " + failure.getMessage(), failure);
-                    });
+            results.containerEvents().failed().stream().findFirst().ifPresent(event -> {
+                Throwable cause = event.getRequiredPayload(TestExecutionResult.class).getThrowable().orElse(null);
+                throw new IllegalStateException(
+                        "Container of the sample " + sample.getSimpleName() + " failed: " + (cause == null ? "no cause given" : cause.getMessage()),
+                        cause
+                );
+            });
             return results;
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Interrupted while running the sample " + sample.getSimpleName(), exception);
         } catch (ExecutionException | TimeoutException exception) {
             throw new IllegalStateException("Cannot run the sample " + sample.getSimpleName(), exception);
-        } finally {
-            stop(thread, sample);
         }
     }
 
