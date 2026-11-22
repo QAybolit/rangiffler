@@ -17,12 +17,13 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.platform.engine.discovery.DiscoverySelectors.selectClass;
 
 /**
- * Runs the sample UI tests of {@link TraceSamples} through the JUnit engine against the running stand to check that {@code TraceExtension} keeps {@code trace.zip} only for a failed test.
+ * Runs the sample UI tests of {@link TraceSamples} through the JUnit engine against the running stand to check that {@code TraceExtension} keeps {@code trace.zip} only for a failed test and never overwrites the trace of another run.
  */
 @DisplayName("TraceExtension keeps the trace of a failed test only")
 @Tag("extension")
@@ -34,9 +35,21 @@ class TraceExtensionTest {
         Instant started = Instant.now();
 
         assertEquals(
-                List.of(1L, true),
+                List.of(1L, 1L),
                 List.of(run(TraceSamples.FailedSample.class).testEvents().failed().count(), written(TraceSamples.FailedSample.class, started)),
                 "Sample test did not fail or its trace was not saved"
+        );
+    }
+
+    @Test
+    @DisplayName("Two repetitions of a failed test leave two traces")
+    void shouldKeepTraceOfEveryRepetition() {
+        Instant started = Instant.now();
+
+        assertEquals(
+                List.of(2L, 2L),
+                List.of(run(TraceSamples.RepeatedSample.class).testEvents().failed().count(), written(TraceSamples.RepeatedSample.class, started)),
+                "Repetitions did not both fail or one trace overwrote the other"
         );
     }
 
@@ -46,7 +59,7 @@ class TraceExtensionTest {
         Instant started = Instant.now();
 
         assertEquals(
-                List.of(1L, false),
+                List.of(1L, 0L),
                 List.of(run(TraceSamples.AbortedSample.class).testEvents().aborted().count(), written(TraceSamples.AbortedSample.class, started)),
                 "Sample test was not aborted or its trace was saved"
         );
@@ -58,7 +71,7 @@ class TraceExtensionTest {
         Instant started = Instant.now();
 
         assertEquals(
-                List.of(1L, false),
+                List.of(1L, 0L),
                 List.of(run(TraceSamples.PassedSample.class).testEvents().succeeded().count(), written(TraceSamples.PassedSample.class, started)),
                 "Sample test did not pass or its trace was saved"
         );
@@ -79,10 +92,24 @@ class TraceExtensionTest {
         }
     }
 
-    private static boolean written(Class<?> sample, Instant started) {
-        Path file = Path.of("test-results", sample.getSimpleName(), "body", "trace.zip");
+    private static long written(Class<?> sample, Instant started) {
+        Path folder = Path.of("test-results", sample.getName());
+        if (Files.notExists(folder)) {
+            return 0L;
+        }
+        try (Stream<Path> files = Files.walk(folder)) {
+            return files
+                    .filter(file -> file.getFileName().toString().equals("trace.zip"))
+                    .filter(file -> modified(file).isAfter(started))
+                    .count();
+        } catch (IOException exception) {
+            throw new UncheckedIOException("Cannot list the traces in " + folder, exception);
+        }
+    }
+
+    private static Instant modified(Path file) {
         try {
-            return Files.exists(file) && Files.getLastModifiedTime(file).toInstant().isAfter(started);
+            return Files.getLastModifiedTime(file).toInstant();
         } catch (IOException exception) {
             throw new UncheckedIOException("Cannot read the modification time of " + file, exception);
         }

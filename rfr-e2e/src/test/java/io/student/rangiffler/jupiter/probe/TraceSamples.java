@@ -5,6 +5,7 @@ import io.student.rangiffler.jupiter.annotation.UiTest;
 import io.student.rangiffler.jupiter.extension.PlaywrightOptions;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -24,6 +25,19 @@ final class TraceSamples {
     static class FailedSample {
 
         @Test
+        void body() {
+            Assertions.fail("Sample failure");
+        }
+    }
+
+    /**
+     * Sample UI test that fails in each of its two repetitions.
+     */
+    @ProbeTarget
+    @UiTest
+    static class RepeatedSample {
+
+        @RepeatedTest(2)
         void body() {
             Assertions.fail("Sample failure");
         }

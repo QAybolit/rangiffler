@@ -17,7 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Records the Playwright trace of every UI test and keeps {@code trace.zip}, attached to the Allure report, only for the tests that failed; the browser context is the one that {@code BrowserContextExtension} of Playwright creates for the test.
+ * Records the Playwright trace of every UI test and keeps {@code trace.zip}, attached to the Allure report, only for the tests that failed, in a folder named after the full class name and the method plus a short hash of the test's unique id, so repeated, parameterized and overloaded runs never overwrite each other; the browser context is the one that {@code BrowserContextExtension} of Playwright creates for the test.
  */
 public final class TraceExtension implements BeforeEachCallback, AfterEachCallback {
 
@@ -52,8 +52,8 @@ public final class TraceExtension implements BeforeEachCallback, AfterEachCallba
         }
         Path file = Path.of(
                 "test-results",
-                extensionContext.getRequiredTestClass().getSimpleName(),
-                extensionContext.getRequiredTestMethod().getName(),
+                extensionContext.getRequiredTestClass().getName(),
+                "%s-%08x".formatted(extensionContext.getRequiredTestMethod().getName(), extensionContext.getUniqueId().hashCode()),
                 "trace.zip"
         );
         try {
