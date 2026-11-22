@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -189,7 +190,7 @@ class TraceExtensionTest {
         EngineExecutionResults results;
         try {
             results = execute(thread, sample);
-        } catch (RuntimeException failure) {
+        } catch (RuntimeException | Error failure) {
             try {
                 stop(thread, sample);
             } catch (RuntimeException stopping) {
@@ -209,10 +210,10 @@ class TraceExtensionTest {
                     .execute()
             ).get(TestConfig.standTimeout().plus(Duration.ofMinutes(2)).toMillis(), TimeUnit.MILLISECONDS);
             results.containerEvents().failed().stream().findFirst().ifPresent(event -> {
-                Throwable cause = event.getRequiredPayload(TestExecutionResult.class).getThrowable().orElse(null);
+                Optional<Throwable> cause = event.getRequiredPayload(TestExecutionResult.class).getThrowable();
                 throw new IllegalStateException(
-                        "Container of the sample " + sample.getSimpleName() + " failed: " + (cause == null ? "no cause given" : cause.getMessage()),
-                        cause
+                        "Container of the sample " + sample.getSimpleName() + " failed: " + cause.map(Objects::toString).orElse("no cause given"),
+                        cause.orElse(null)
                 );
             });
             return results;
