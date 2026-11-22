@@ -1,5 +1,6 @@
 package io.student.rangiffler.jupiter.probe;
 
+import io.student.rangiffler.config.TestConfig;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -7,25 +8,29 @@ import org.junit.platform.engine.TestExecutionResult;
 import org.junit.platform.testkit.engine.EngineExecutionResults;
 import org.junit.platform.testkit.engine.EngineTestKit;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.platform.engine.discovery.DiscoverySelectors.selectClass;
 
 /**
- * Runs the sample UI tests of {@link TraceSamples} through the JUnit engine, which needs Chromium and the running stand, to check that {@code TraceExtension} keeps {@code trace.zip} only for a failed test and never overwrites the trace of another run.
+ * Runs the sample UI tests of {@link TraceSamples} through the JUnit engine, which needs Chromium and, unless {@code rfr.standCheck} is false, the running stand, to check that {@code TraceExtension} keeps {@code trace.zip} only for a failed test and never overwrites the trace of another run.
  */
 @DisplayName("TraceExtension keeps the trace of a failed test only")
 @Tag("extension")
@@ -143,37 +148,77 @@ class TraceExtensionTest {
     }
 
     @Test
-    @DisplayName("A trace that cannot be saved is reported with its path and the test's own failure stays first")
-    void shouldReportTraceThatCannotBeSaved() {
-        Path blocker = Path.of("test-results", TraceSamples.UnwritableSample.class.getName());
-        block(blocker);
-        Throwable failure = failure(run(TraceSamples.UnwritableSample.class));
+    @DisplayName("The failure of a test stays the first one when its trace cannot be saved")
+    void shouldKeepOwnFailureFirstWhenFolderIsBlocked() {
+        block(TraceSamples.UnwritableSample.class);
 
         assertEquals(
-                List.of("Sample failure", true),
-                List.of(
-                        failure.getMessage(),
-                        Arrays.stream(failure.getSuppressed()).anyMatch(suppressed -> suppressed.getMessage().startsWith("Cannot save the trace of the failed test to " + blocker))
-                ),
-                "Own failure of the test was not first or the unsaved trace was not reported with its path"
+                "Sample failure",
+                failure(run(TraceSamples.UnwritableSample.class)).getMessage(),
+                "Failure of the sample test was not the first one"
+        );
+    }
+
+    @Test
+    @DisplayName("A trace whose folder cannot be created is reported with its full path")
+    void shouldReportPathWhenFolderIsBlocked() {
+        block(TraceSamples.UnwritableSample.class);
+
+        assertEquals(
+                true,
+                reported(TraceSamples.UnwritableSample.class, failure(run(TraceSamples.UnwritableSample.class))),
+                "Unsaved trace was not reported with its full path"
+        );
+    }
+
+    @Test
+    @DisplayName("A trace that Playwright cannot stop is reported with its full path")
+    void shouldReportPathWhenPlaywrightCannotStopTrace() {
+        assertEquals(
+                true,
+                reported(TraceSamples.ClosedContextSample.class, failure(run(TraceSamples.ClosedContextSample.class))),
+                "Trace that Playwright could not stop was not reported with its full path"
         );
     }
 
     private static EngineExecutionResults run(Class<?> sample) {
-        ExecutorService thread = Executors.newSingleThreadExecutor();
+        ExecutorService thread = Executors.newSingleThreadExecutor(task -> {
+            Thread daemon = new Thread(task, "trace-probe-" + sample.getSimpleName());
+            daemon.setDaemon(true);
+            return daemon;
+        });
         try {
-            return thread.submit(() -> EngineTestKit.engine("junit-jupiter")
+            EngineExecutionResults results = thread.submit(() -> EngineTestKit.engine("junit-jupiter")
                     .selectors(selectClass(sample))
                     .configurationParameter("rfr.testkit", "true")
                     .execute()
-            ).get(2, TimeUnit.MINUTES);
+            ).get(TestConfig.standTimeout().plus(Duration.ofMinutes(2)).toMillis(), TimeUnit.MILLISECONDS);
+            results.containerEvents().failed().stream()
+                    .map(event -> event.getRequiredPayload(TestExecutionResult.class).getThrowable().orElseThrow())
+                    .findFirst()
+                    .ifPresent(failure -> {
+                        throw new IllegalStateException("Sample " + sample.getSimpleName() + " did not start: " + failure.getMessage(), failure);
+                    });
+            return results;
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Interrupted while running the sample " + sample.getSimpleName(), exception);
         } catch (ExecutionException | TimeoutException exception) {
             throw new IllegalStateException("Cannot run the sample " + sample.getSimpleName(), exception);
         } finally {
-            thread.shutdownNow();
+            stop(thread, sample);
+        }
+    }
+
+    private static void stop(ExecutorService thread, Class<?> sample) {
+        thread.shutdownNow();
+        try {
+            if (!thread.awaitTermination(30, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("The thread of the sample " + sample.getSimpleName() + " did not stop in 30 s");
+            }
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while stopping the thread of the sample " + sample.getSimpleName(), exception);
         }
     }
 
@@ -184,9 +229,21 @@ class TraceExtensionTest {
                 .orElseThrow();
     }
 
-    private static void block(Path blocker) {
+    private static boolean reported(Class<?> sample, Throwable failure) {
+        String expected = Pattern.quote("Cannot save the trace of the failed test to " + folder(sample) + File.separator)
+                + "body-[0-9a-f]{8}" + Pattern.quote(File.separator + "trace.zip");
+        return Arrays.stream(failure.getSuppressed())
+                .map(suppressed -> Objects.toString(suppressed.getMessage()))
+                .anyMatch(message -> message.matches(expected));
+    }
+
+    private static void block(Class<?> sample) {
+        Path blocker = folder(sample);
         try {
             Files.createDirectories(blocker.getParent());
+            if (Files.isDirectory(blocker)) {
+                throw new IllegalStateException("Move the folder " + blocker + " away: the probe needs a file in its place");
+            }
             if (Files.notExists(blocker)) {
                 Files.createFile(blocker);
             }
@@ -195,8 +252,12 @@ class TraceExtensionTest {
         }
     }
 
+    private static Path folder(Class<?> sample) {
+        return Path.of("test-results", sample.getName());
+    }
+
     private static List<Path> written(Class<?> sample, Instant started) {
-        Path folder = Path.of("test-results", sample.getName());
+        Path folder = folder(sample);
         if (Files.notExists(folder)) {
             return List.of();
         }

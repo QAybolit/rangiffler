@@ -38,7 +38,10 @@ public final class TraceExtension implements BeforeEachCallback, AfterEachCallba
     }
 
     /**
-     * Runs after the test and its {@code @AfterEach} methods but before Playwright closes the context, so the trace can still be stopped; a test that passed or was aborted by an assumption discards it, and a test whose trace did not start, because an earlier extension failed first, has nothing to stop; a trace that cannot be saved fails the test with the path in the message, and the failure of the test itself stays the first one.
+     * Runs after the test and its {@code @AfterEach} methods but before Playwright closes the context, so the trace can still be stopped.
+     * A test that passed or was aborted by an assumption discards the trace, and a test whose trace did not start, because an earlier extension failed first, has nothing to stop.
+     * A trace that cannot be saved fails the test with the path in the message, and the failure of the test itself stays the first one.
+     * If the folder of the trace cannot be created, the trace is not stopped and is lost, because Playwright closes the context next.
      */
     @Override
     public void afterEach(ExtensionContext extensionContext) {

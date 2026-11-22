@@ -42,7 +42,7 @@ public final class AllureEnvironmentExtension implements SuiteExtension {
     }
 
     /**
-     * Applies to test classes tagged {@code ui}, so a run without them neither writes the file nor opens a connection to MySQL.
+     * Applies to test classes tagged {@code ui}, so a run without them neither writes the file nor opens a connection to MySQL; the nested sample runs of {@code TraceExtensionTest} carry the tag, so each of them does both.
      */
     @Override
     public boolean appliesTo(ExtensionContext context) {

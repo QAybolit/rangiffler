@@ -1,5 +1,6 @@
 package io.student.rangiffler.jupiter.probe;
 
+import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.junit.UsePlaywright;
 import io.student.rangiffler.jupiter.annotation.UiTest;
 import io.student.rangiffler.jupiter.extension.PlaywrightOptions;
@@ -136,6 +137,20 @@ final class TraceSamples {
 
         @Test
         void body() {
+        }
+    }
+
+    /**
+     * Sample UI test that closes its own browser context and then fails, so Playwright cannot stop the trace.
+     */
+    @ProbeTarget
+    @UiTest
+    static class ClosedContextSample {
+
+        @Test
+        void body(BrowserContext context) {
+            context.close();
+            Assertions.fail("Sample failure");
         }
     }
 
