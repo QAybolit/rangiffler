@@ -8,6 +8,7 @@ import io.qameta.allure.AttachmentOptions;
 import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
+import org.opentest4j.TestAbortedException;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -37,7 +38,7 @@ public final class TraceExtension implements BeforeEachCallback, AfterEachCallba
     }
 
     /**
-     * Runs after the test and its {@code @AfterEach} methods but before Playwright closes the context, so the trace can still be stopped; a test that passed discards it, and a test whose trace did not start, because an earlier extension failed first, has nothing to stop.
+     * Runs after the test and its {@code @AfterEach} methods but before Playwright closes the context, so the trace can still be stopped; a test that passed or was aborted by an assumption discards it, and a test whose trace did not start, because an earlier extension failed first, has nothing to stop.
      */
     @Override
     public void afterEach(ExtensionContext extensionContext) {
@@ -45,7 +46,7 @@ public final class TraceExtension implements BeforeEachCallback, AfterEachCallba
         if (context == null) {
             return;
         }
-        if (extensionContext.getExecutionException().isEmpty()) {
+        if (extensionContext.getExecutionException().filter(exception -> !(exception instanceof TestAbortedException)).isEmpty()) {
             context.tracing().stop();
             return;
         }
