@@ -31,9 +31,6 @@ import org.junit.platform.engine.reporting.ReportEntry;
 import org.junit.platform.testkit.engine.EngineExecutionResults;
 import org.junit.platform.testkit.engine.EngineTestKit;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -121,29 +118,29 @@ class SessionExtensionTest {
 
     @Test
     @DisplayName("A failed sign-in leaves the trace of the session context in the folder of the test")
-    void shouldKeepTraceOfSessionContextWhenSignInFails() throws IOException {
+    void shouldKeepTraceOfSessionContextWhenSignInFails() {
         Instant started = Instant.now();
         EngineExecutionResults results = run(FailingSignIn.class);
 
         assertEquals(
-                List.of(1L, true),
-                List.of(results.testEvents().failed().count(), fresh(Path.of("test-results", "FailingSignIn", "body", "trace-session-0.zip"), started)),
+                List.of(1L, 1),
+                List.of(results.testEvents().failed().count(), TraceFiles.written(FailingSignIn.class, "trace-session-0.zip", started).size()),
                 "Failed sign-in did not fail exactly one test or did not leave a fresh trace of the session context"
         );
     }
 
     @Test
     @DisplayName("A passed test leaves no trace of the session context")
-    void shouldNotKeepTraceOfSessionContextWhenTestPasses() throws IOException {
+    void shouldNotKeepTraceOfSessionContextWhenTestPasses() {
         Instant started = Instant.now();
         EngineExecutionResults results = run(PassingSample.class);
 
         assertEquals(
-                List.of(1L, 0L, false),
+                List.of(1L, 0L, 0),
                 List.of(
                         results.testEvents().succeeded().count(),
                         results.testEvents().failed().count(),
-                        fresh(Path.of("test-results", "PassingSample", "body", "trace-session-0.zip"), started)
+                        TraceFiles.written(PassingSample.class, "trace-session-0.zip", started).size()
                 ),
                 "Passed sample did not pass exactly once or left a fresh trace of the session context"
         );
@@ -161,17 +158,17 @@ class SessionExtensionTest {
 
     @Test
     @DisplayName("A user session without UserExtension fails with a parameter resolution error that names the extension and opens no context")
-    void shouldFailUserSessionWithoutUserExtension() throws IOException {
+    void shouldFailUserSessionWithoutUserExtension() {
         Instant started = Instant.now();
         EngineExecutionResults results = run(WithoutUserExtension.class);
 
         assertEquals(
-                List.of(ParameterResolutionException.class, "@User needs UserExtension, which creates the user before the test", "0", false),
+                List.of(ParameterResolutionException.class, "@User needs UserExtension, which creates the user before the test", "0", 0),
                 List.of(
                         failure(results).get(0),
                         failure(results).get(1),
                         values(results, "contexts.after").getFirst(),
-                        fresh(Path.of("test-results", "WithoutUserExtension", "body", "trace-session-0.zip"), started)
+                        TraceFiles.written(WithoutUserExtension.class, "trace-session-0.zip", started).size()
                 ),
                 "Missing UserExtension did not fail with the expected error or opened a session context"
         );
@@ -248,10 +245,6 @@ class SessionExtensionTest {
             throw new IllegalStateException("The sample must fail exactly one test but failed " + failures.size());
         }
         return failures.getFirst();
-    }
-
-    private static boolean fresh(Path trace, Instant started) throws IOException {
-        return Files.exists(trace) && !Files.getLastModifiedTime(trace).toInstant().isBefore(started.minusSeconds(1));
     }
 
     private static List<String> values(EngineExecutionResults results, String key) {

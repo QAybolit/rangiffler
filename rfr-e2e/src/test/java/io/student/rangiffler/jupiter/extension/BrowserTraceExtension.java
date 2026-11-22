@@ -6,7 +6,7 @@ import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 
 /**
- * Records the Playwright trace of the browser context of every UI test and keeps {@code trace.zip}, attached to the Allure report, only for the tests that failed; the context is the one that {@code BrowserContextExtension} of Playwright creates for the test.
+ * Records the Playwright trace of the browser context of every UI test and keeps {@code trace.zip}, attached to the Allure report, only for the tests that failed, not for the ones aborted by an assumption; the context is the one that {@code BrowserContextExtension} of Playwright creates for the test.
  */
 public final class BrowserTraceExtension implements BeforeEachCallback, AfterEachCallback {
 

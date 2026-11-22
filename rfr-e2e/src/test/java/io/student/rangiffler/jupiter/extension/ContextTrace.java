@@ -1,14 +1,15 @@
 package io.student.rangiffler.jupiter.extension;
 
 import com.microsoft.playwright.BrowserContext;
+import com.microsoft.playwright.PlaywrightException;
 import com.microsoft.playwright.Tracing;
 import io.qameta.allure.Allure;
 import io.qameta.allure.AttachmentOptions;
 import org.junit.jupiter.api.extension.ExtensionContext;
+import org.opentest4j.TestAbortedException;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -38,17 +39,19 @@ final class ContextTrace {
     }
 
     /**
-     * Stops the trace and discards it when the test passed; otherwise saves it as {@code file} in the folder of the test and attaches it to the Allure report.
+     * Stops the trace and discards it when the test passed or was aborted by an assumption; otherwise saves it as {@code file} and attaches it to the Allure report.
+     * The folder is named after the full class name, the method and a short hash of the test's unique id, so repeated, parameterized and overloaded runs and classes with the same simple name never overwrite each other.
+     * A trace that cannot be saved fails the test with the path in the message, and the failure of the test itself stays the first one; if the folder cannot be created, the trace is not stopped and is lost, because Playwright closes the context next.
      */
     void finish(ExtensionContext extensionContext) {
-        if (extensionContext.getExecutionException().isEmpty()) {
+        if (extensionContext.getExecutionException().filter(exception -> !(exception instanceof TestAbortedException)).isEmpty()) {
             context.tracing().stop();
             return;
         }
         Path path = Path.of(
                 "test-results",
-                extensionContext.getRequiredTestClass().getSimpleName(),
-                extensionContext.getRequiredTestMethod().getName(),
+                extensionContext.getRequiredTestClass().getName(),
+                "%s-%08x".formatted(extensionContext.getRequiredTestMethod().getName(), extensionContext.getUniqueId().hashCode()),
                 file
         );
         try {
@@ -57,8 +60,8 @@ final class ContextTrace {
             try (InputStream content = Files.newInputStream(path)) {
                 Allure.attachment(file, "application/zip", content, AttachmentOptions.withFileExtension(".zip"));
             }
-        } catch (IOException exception) {
-            throw new UncheckedIOException("Cannot save the trace of the failed test to " + path, exception);
+        } catch (IOException | PlaywrightException exception) {
+            throw new IllegalStateException("Cannot save the trace of the failed test to " + path, exception);
         }
     }
 }
