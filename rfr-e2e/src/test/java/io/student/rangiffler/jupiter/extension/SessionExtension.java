@@ -11,24 +11,41 @@ import io.student.rangiffler.jupiter.annotation.User;
 import io.student.rangiffler.ui.flow.SignIn;
 import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.AfterTestExecutionCallback;
+import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.ParameterContext;
 import org.junit.jupiter.api.extension.ParameterResolutionException;
 import org.junit.jupiter.api.extension.ParameterResolver;
 
 import java.lang.reflect.Method;
+import java.util.Arrays;
 import java.util.function.Consumer;
 
 /**
  * Opens an additional browser context for every {@code @Session} parameter of the type {@code UserSession} or {@code GuestSession} of a test, records its trace, signs the {@code @User} user in through the UI, and closes the contexts after the test.
  */
-public final class SessionExtension implements ParameterResolver, AfterTestExecutionCallback, AfterEachCallback {
+public final class SessionExtension implements BeforeEachCallback, ParameterResolver, AfterTestExecutionCallback, AfterEachCallback {
 
     private static final ExtensionContext.Namespace NAMESPACE = ExtensionContext.Namespace.create(SessionExtension.class);
 
     private static final String SESSION = "session-";
 
     private static final String TRACE = "trace-";
+
+    /**
+     * Fails the test when {@code @Session} stands on a parameter of another type than {@code UserSession} or {@code GuestSession}, because the other resolver of that type would ignore the annotation and the test would run without the context it asks for.
+     */
+    @Override
+    public void beforeEach(ExtensionContext context) {
+        context.getTestMethod().stream()
+                .flatMap(method -> Arrays.stream(method.getParameters()))
+                .filter(parameter -> parameter.isAnnotationPresent(Session.class))
+                .filter(parameter -> !parameter.getType().equals(UserSession.class) && !parameter.getType().equals(GuestSession.class))
+                .findFirst()
+                .ifPresent(parameter -> {
+                    throw new ParameterResolutionException("@Session is allowed only on UserSession or GuestSession, found on " + parameter.getType().getSimpleName());
+                });
+    }
 
     /**
      * Supports a parameter only when it carries {@code @Session} and has the type {@code UserSession} or {@code GuestSession}, so a test names every additional browser context in its signature; a session parameter without the annotation has no resolver and JUnit rejects it.

@@ -38,6 +38,7 @@ public final class PeoplePage {
     @Step("Open people page")
     public PeoplePage open() {
         page.navigate(URL);
+        selectedTab = friendsTab;
         return this;
     }
 
@@ -138,10 +139,15 @@ public final class PeoplePage {
         return this;
     }
 
-    @Step("Reload the page, open the same tab again and check that the table is empty")
-    public PeoplePage shouldBeEmptyAfterReload() {
+    @Step("Reload the page and open the same tab again")
+    public PeoplePage reload() {
         page.reload();
         select(selectedTab);
+        return this;
+    }
+
+    @Step("Check that the table is empty")
+    public PeoplePage shouldBeEmpty() {
         table.shouldBeEmpty();
         return this;
     }

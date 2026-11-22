@@ -93,7 +93,8 @@ class FriendshipActionsTest extends BasePeopleTest {
                 .shouldNotHaveUsers(invited.username());
         openPeople(invited)
                 .openIncomeInvitations()
-                .shouldBeEmptyAfterReload()
+                .reload()
+                .shouldBeEmpty()
                 .openAllPeople()
                 .search(alice.user().username())
                 .shouldHaveButtons(alice.user().username(), PeopleButton.ADD)

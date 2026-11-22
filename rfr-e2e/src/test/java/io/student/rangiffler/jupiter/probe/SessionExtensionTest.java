@@ -205,6 +205,16 @@ class SessionExtensionTest {
     }
 
     @Test
+    @DisplayName("@Session on a parameter that is not a session fails the test instead of being ignored")
+    void shouldFailSessionAnnotationOnWrongType() {
+        assertEquals(
+                List.of(ParameterResolutionException.class, "@Session is allowed only on UserSession or GuestSession, found on Page"),
+                failure(run(SessionOnWrongType.class)),
+                "@Session on a Page parameter did not fail with the expected error"
+        );
+    }
+
+    @Test
     @DisplayName("GuestSession without @Session has no resolver and opens no context")
     void shouldFailGuestSessionWithoutSessionAnnotation() {
         EngineExecutionResults results = run(GuestSessionWithoutSession.class);
@@ -451,6 +461,18 @@ class SessionExtensionTest {
 
         @Test
         void body(@User UserSession session) {
+        }
+    }
+
+    /**
+     * Sample test that puts {@code @Session} on a parameter that is not a session, which another resolver would silently accept.
+     */
+    @ProbeTarget
+    @UiTest
+    static class SessionOnWrongType {
+
+        @Test
+        void body(@Session Page page) {
         }
     }
 
