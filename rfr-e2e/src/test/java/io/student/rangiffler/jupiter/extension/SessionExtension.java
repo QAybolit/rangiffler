@@ -6,6 +6,7 @@ import io.student.rangiffler.data.GuestSession;
 import io.student.rangiffler.data.TestUser;
 import io.student.rangiffler.data.UserSession;
 import io.student.rangiffler.data.fixture.SessionFixture;
+import io.student.rangiffler.jupiter.annotation.Session;
 import io.student.rangiffler.jupiter.annotation.User;
 import io.student.rangiffler.ui.flow.SignIn;
 import org.junit.jupiter.api.extension.AfterEachCallback;
@@ -19,7 +20,7 @@ import java.lang.reflect.Method;
 import java.util.function.Consumer;
 
 /**
- * Opens an additional browser context for every {@code UserSession} and {@code GuestSession} parameter of a test, records its trace, signs the {@code @User} user in through the UI, and closes the contexts after the test.
+ * Opens an additional browser context for every {@code @Session} parameter of the type {@code UserSession} or {@code GuestSession} of a test, records its trace, signs the {@code @User} user in through the UI, and closes the contexts after the test.
  */
 public final class SessionExtension implements ParameterResolver, AfterTestExecutionCallback, AfterEachCallback {
 
@@ -30,12 +31,12 @@ public final class SessionExtension implements ParameterResolver, AfterTestExecu
     private static final String TRACE = "trace-";
 
     /**
-     * Supports the parameters of the types {@code UserSession} and {@code GuestSession}.
+     * Supports a parameter only when it carries {@code @Session} and has the type {@code UserSession} or {@code GuestSession}, so a test names every additional browser context in its signature; a session parameter without the annotation has no resolver and JUnit rejects it.
      */
     @Override
     public boolean supportsParameter(ParameterContext parameterContext, ExtensionContext extensionContext) {
         Class<?> type = parameterContext.getParameter().getType();
-        return type.equals(UserSession.class) || type.equals(GuestSession.class);
+        return parameterContext.isAnnotated(Session.class) && (type.equals(UserSession.class) || type.equals(GuestSession.class));
     }
 
     /**

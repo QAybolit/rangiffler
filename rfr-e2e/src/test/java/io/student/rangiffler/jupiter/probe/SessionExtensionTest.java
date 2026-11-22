@@ -9,6 +9,7 @@ import io.student.rangiffler.data.UserSession;
 import io.student.rangiffler.data.db.ApiUserRepository;
 import io.student.rangiffler.data.db.AuthUserRepository;
 import io.student.rangiffler.data.fixture.UserFixture;
+import io.student.rangiffler.jupiter.annotation.Session;
 import io.student.rangiffler.jupiter.annotation.UiTest;
 import io.student.rangiffler.jupiter.annotation.User;
 import io.student.rangiffler.jupiter.extension.PlaywrightOptions;
@@ -187,6 +188,39 @@ class SessionExtensionTest {
     }
 
     @Test
+    @DisplayName("UserSession without @Session has no resolver, opens no context and creates no user")
+    void shouldFailUserSessionWithoutSessionAnnotation() {
+        EngineExecutionResults results = run(UserSessionWithoutSession.class);
+
+        assertEquals(
+                List.of(ParameterResolutionException.class, true, "1", "false"),
+                List.of(
+                        failure(results).get(0),
+                        String.valueOf(failure(results).get(1)).startsWith("No ParameterResolver registered for parameter"),
+                        values(results, "contexts.after").getFirst(),
+                        values(results, "users.created").getFirst()
+                ),
+                "UserSession without @Session did not fail without a resolver, opened a session context or created a user"
+        );
+    }
+
+    @Test
+    @DisplayName("GuestSession without @Session has no resolver and opens no context")
+    void shouldFailGuestSessionWithoutSessionAnnotation() {
+        EngineExecutionResults results = run(GuestSessionWithoutSession.class);
+
+        assertEquals(
+                List.of(ParameterResolutionException.class, true, "1"),
+                List.of(
+                        failure(results).get(0),
+                        String.valueOf(failure(results).get(1)).startsWith("No ParameterResolver registered for parameter"),
+                        values(results, "contexts.after").getFirst()
+                ),
+                "GuestSession without @Session did not fail without a resolver or opened a session context"
+        );
+    }
+
+    @Test
     @DisplayName("GuestSession with @User fails with a parameter resolution error and creates neither a user nor a context")
     void shouldFailGuestSessionWithUser() {
         EngineExecutionResults results = run(GuestSessionWithUser.class);
@@ -267,7 +301,7 @@ class SessionExtensionTest {
     static class PassingSample {
 
         @Test
-        void body(GuestSession guest) {
+        void body(@Session GuestSession guest) {
         }
     }
 
@@ -281,7 +315,7 @@ class SessionExtensionTest {
         static final List<Page> OPENED = new CopyOnWriteArrayList<>();
 
         @Test
-        void body(Page page, GuestSession guest, TestReporter reporter) {
+        void body(Page page, @Session GuestSession guest, TestReporter reporter) {
             OPENED.add(guest.page());
             reporter.publishEntry("separate", String.valueOf(guest.page().context() != page.context()));
             reporter.publishEntry("url", guest.page().url());
@@ -298,7 +332,7 @@ class SessionExtensionTest {
         static final List<Page> OPENED = new CopyOnWriteArrayList<>();
 
         @Test
-        void body(Page page, @User UserSession session, TestReporter reporter) {
+        void body(Page page, @Session @User UserSession session, TestReporter reporter) {
             OPENED.add(session.page());
             reporter.publishEntry("username", session.user().username());
             reporter.publishEntry("url", session.page().url());
@@ -316,7 +350,7 @@ class SessionExtensionTest {
     static class FailingSignIn {
 
         @Test
-        void body(@User UserSession session) {
+        void body(@Session @User UserSession session) {
         }
     }
 
@@ -329,7 +363,7 @@ class SessionExtensionTest {
     static class TwoSessions {
 
         @Test
-        void body(@User TestUser plain, @User UserSession first, @User UserSession second, TestReporter reporter) {
+        void body(@User TestUser plain, @Session @User UserSession first, @Session @User UserSession second, TestReporter reporter) {
             reporter.publishEntry("username", plain.username());
             reporter.publishEntry("username", first.user().username());
             reporter.publishEntry("username", second.user().username());
@@ -373,7 +407,7 @@ class SessionExtensionTest {
     static class SessionOnBeforeAll {
 
         @BeforeAll
-        static void prepare(GuestSession guest) {
+        static void prepare(@Session GuestSession guest) {
         }
 
         @Test
@@ -390,7 +424,7 @@ class SessionExtensionTest {
     static class WithoutUserExtension {
 
         @Test
-        void body(@User UserSession session) {
+        void body(@Session @User UserSession session) {
         }
     }
 
@@ -403,7 +437,33 @@ class SessionExtensionTest {
     static class UserSessionWithoutUser {
 
         @Test
-        void body(UserSession session) {
+        void body(@Session UserSession session) {
+        }
+    }
+
+    /**
+     * Sample test that asks for a user session with {@code @User} but without {@code @Session}, so nothing may open a context or create a user for it.
+     */
+    @ProbeTarget
+    @ExtendWith({ContextsProbe.class, UsersProbe.class})
+    @UiTest
+    static class UserSessionWithoutSession {
+
+        @Test
+        void body(@User UserSession session) {
+        }
+    }
+
+    /**
+     * Sample test that asks for a guest session without {@code @Session}, so nothing may open a context for it.
+     */
+    @ProbeTarget
+    @ExtendWith(ContextsProbe.class)
+    @UiTest
+    static class GuestSessionWithoutSession {
+
+        @Test
+        void body(GuestSession guest) {
         }
     }
 
@@ -416,7 +476,7 @@ class SessionExtensionTest {
     static class GuestSessionWithUser {
 
         @Test
-        void body(@User GuestSession guest) {
+        void body(@Session @User GuestSession guest) {
         }
     }
 

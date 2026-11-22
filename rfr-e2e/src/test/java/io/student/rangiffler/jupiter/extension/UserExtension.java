@@ -4,6 +4,7 @@ import io.student.rangiffler.data.TestUser;
 import io.student.rangiffler.data.fixture.UserFixture;
 import io.student.rangiffler.data.UserRequest;
 import io.student.rangiffler.data.UserSession;
+import io.student.rangiffler.jupiter.annotation.Session;
 import io.student.rangiffler.jupiter.annotation.User;
 import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
@@ -105,10 +106,11 @@ public final class UserExtension implements BeforeEachCallback, AfterEachCallbac
     }
 
     /**
-     * Tells whether the parameter asks for a user: it carries {@code @User} and has a type that holds a user, so an annotation on any other type, such as {@code GuestSession}, creates nothing and is rejected by the resolver of that type.
+     * Tells whether the parameter asks for a user: it carries {@code @User} and is a {@code TestUser} or a {@code UserSession} that carries {@code @Session} too, so an annotation on any other type, such as {@code GuestSession}, and a session that nobody opens create nothing; the resolver of that type rejects the first.
      */
     private static boolean asked(Parameter parameter) {
         return parameter.isAnnotationPresent(User.class)
-                && (parameter.getType().equals(TestUser.class) || parameter.getType().equals(UserSession.class));
+                && (parameter.getType().equals(TestUser.class)
+                || parameter.getType().equals(UserSession.class) && parameter.isAnnotationPresent(Session.class));
     }
 }

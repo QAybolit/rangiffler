@@ -4,6 +4,7 @@ import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.student.rangiffler.data.TestUser;
 import io.student.rangiffler.data.UserSession;
+import io.student.rangiffler.jupiter.annotation.Session;
 import io.student.rangiffler.jupiter.annotation.UiTest;
 import io.student.rangiffler.jupiter.annotation.User;
 import io.student.rangiffler.test.BaseWebTest;
@@ -19,7 +20,7 @@ class LogoutIsolationTest extends BaseWebTest {
 
     @Test
     @DisplayName("Logout in one browser context keeps the same user signed in in another context")
-    void logoutKeepsOtherContextSignedIn(@User(friends = 1) UserSession bob) {
+    void logoutKeepsOtherContextSignedIn(@Session @User(friends = 1) UserSession bob) {
         TestUser friend = bob.user().friends().getFirst();
         new WelcomePage(page)
                 .open()

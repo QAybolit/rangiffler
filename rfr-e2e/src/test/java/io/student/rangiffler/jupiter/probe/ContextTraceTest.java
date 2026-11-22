@@ -4,6 +4,7 @@ import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.junit.UsePlaywright;
 import io.student.rangiffler.config.TestConfig;
 import io.student.rangiffler.data.GuestSession;
+import io.student.rangiffler.jupiter.annotation.Session;
 import io.student.rangiffler.jupiter.annotation.UiTest;
 import io.student.rangiffler.jupiter.extension.PlaywrightOptions;
 import org.junit.jupiter.api.AfterEach;
@@ -442,7 +443,7 @@ class ContextTraceTest {
     static class FailedSessionSample {
 
         @Test
-        void body(GuestSession guest) {
+        void body(@Session GuestSession guest) {
             Assertions.fail("Sample failure");
         }
     }
@@ -455,7 +456,7 @@ class ContextTraceTest {
     static class AbortedSessionSample {
 
         @Test
-        void body(GuestSession guest) {
+        void body(@Session GuestSession guest) {
             Assumptions.abort("Sample abort");
         }
     }

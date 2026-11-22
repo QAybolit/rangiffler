@@ -36,6 +36,8 @@ class IncomeInvitationsTabTest extends BasePeopleTest {
     void shouldBeEmptyWithoutInvitations(@User(friends = 1) TestUser user) {
         openPeople(user)
                 .openIncomeInvitations()
-                .shouldBeEmpty();
+                .shouldBeEmptyAfterReload()
+                .openFriends()
+                .shouldHaveUsers(user.friends().getFirst().username());
     }
 }

@@ -22,6 +22,7 @@ public final class PeoplePage {
     private final Locator outcomeInvitationsTab;
     private final Locator searchInput;
     private final PeopleTable table;
+    private Locator selectedTab;
 
     public PeoplePage(Page page) {
         this.page = page;
@@ -31,6 +32,7 @@ public final class PeoplePage {
         this.outcomeInvitationsTab = page.getByRole(AriaRole.TAB, new Page.GetByRoleOptions().setName("Outcome invitations"));
         this.searchInput = page.getByPlaceholder("Search people");
         this.table = new PeopleTable(page);
+        this.selectedTab = friendsTab;
     }
 
     @Step("Open people page")
@@ -136,8 +138,10 @@ public final class PeoplePage {
         return this;
     }
 
-    @Step("Check that the table is empty")
-    public PeoplePage shouldBeEmpty() {
+    @Step("Reload the page, open the same tab again and check that the table is empty")
+    public PeoplePage shouldBeEmptyAfterReload() {
+        page.reload();
+        select(selectedTab);
         table.shouldBeEmpty();
         return this;
     }
@@ -145,5 +149,6 @@ public final class PeoplePage {
     private void select(Locator tab) {
         tab.click();
         assertThat(tab).hasAttribute("aria-selected", "true");
+        selectedTab = tab;
     }
 }
