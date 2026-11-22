@@ -207,10 +207,24 @@ class SessionExtensionTest {
     @Test
     @DisplayName("@Session on a parameter that is not a session fails the test instead of being ignored")
     void shouldFailSessionAnnotationOnWrongType() {
+        EngineExecutionResults results = run(SessionOnWrongType.class);
+
         assertEquals(
-                List.of(ParameterResolutionException.class, "@Session is allowed only on UserSession or GuestSession, found on Page"),
-                failure(run(SessionOnWrongType.class)),
-                "@Session on a Page parameter did not fail with the expected error"
+                List.of(ParameterResolutionException.class, "@Session is allowed only on UserSession or GuestSession, found on Page", "0"),
+                List.of(failure(results).get(0), failure(results).get(1), values(results, "contexts.after").getFirst()),
+                "@Session on a Page parameter did not fail with the expected error or opened a context"
+        );
+    }
+
+    @Test
+    @DisplayName("@Session on a TestUser fails the test and creates no user")
+    void shouldFailSessionAnnotationOnTestUser() {
+        EngineExecutionResults results = run(SessionOnTestUser.class);
+
+        assertEquals(
+                List.of(ParameterResolutionException.class, "@Session is allowed only on UserSession or GuestSession, found on TestUser", "false"),
+                List.of(failure(results).get(0), failure(results).get(1), values(results, "users.created").getFirst()),
+                "@Session on a TestUser did not fail with the expected error or created a user"
         );
     }
 
@@ -468,11 +482,25 @@ class SessionExtensionTest {
      * Sample test that puts {@code @Session} on a parameter that is not a session, which another resolver would silently accept.
      */
     @ProbeTarget
+    @ExtendWith(ContextsProbe.class)
     @UiTest
     static class SessionOnWrongType {
 
         @Test
-        void body(@Session Page page) {
+        void body(@Session GuestSession guest, @Session Page page) {
+        }
+    }
+
+    /**
+     * Sample test that puts {@code @Session} on a {@code TestUser}, for which no user may be created.
+     */
+    @ProbeTarget
+    @UiTest
+    @ExtendWith(UsersCreatedProbe.class)
+    static class SessionOnTestUser {
+
+        @Test
+        void body(@Session @User TestUser user) {
         }
     }
 
@@ -499,6 +527,20 @@ class SessionExtensionTest {
 
         @Test
         void body(@Session @User GuestSession guest) {
+        }
+    }
+
+    /**
+     * Reports whether the user extension has created any user, read in {@code afterEach} before the user extension removes them, so it also sees a test that failed in {@code beforeEach}.
+     */
+    static final class UsersCreatedProbe implements AfterEachCallback {
+
+        @Override
+        public void afterEach(ExtensionContext context) {
+            context.publishReportEntry(
+                    "users.created",
+                    String.valueOf(context.getStore(ExtensionContext.Namespace.create(UserExtension.class)).get(context.getUniqueId(), List.class) != null)
+            );
         }
     }
 

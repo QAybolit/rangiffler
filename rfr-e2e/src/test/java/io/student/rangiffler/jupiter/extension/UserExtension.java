@@ -106,11 +106,11 @@ public final class UserExtension implements BeforeEachCallback, AfterEachCallbac
     }
 
     /**
-     * Tells whether the parameter asks for a user: it carries {@code @User} and is a {@code TestUser} or a {@code UserSession} that carries {@code @Session} too, so an annotation on any other type, such as {@code GuestSession}, and a session that nobody opens create nothing; the resolver of that type rejects the first.
+     * Tells whether the parameter asks for a user: it carries {@code @User} and is either a {@code TestUser} without {@code @Session} or a {@code UserSession} with it, so an annotation on any other type, such as {@code GuestSession}, a {@code TestUser} that carries {@code @Session} by mistake and a session that nobody opens create nothing; the resolver or {@code SessionExtension} rejects each of them.
      */
     private static boolean asked(Parameter parameter) {
         return parameter.isAnnotationPresent(User.class)
-                && (parameter.getType().equals(TestUser.class)
-                || parameter.getType().equals(UserSession.class) && parameter.isAnnotationPresent(Session.class));
+                && parameter.getType().equals(UserSession.class) == parameter.isAnnotationPresent(Session.class)
+                && (parameter.getType().equals(TestUser.class) || parameter.getType().equals(UserSession.class));
     }
 }
