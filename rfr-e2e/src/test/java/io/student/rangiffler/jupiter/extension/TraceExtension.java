@@ -1,6 +1,7 @@
 package io.student.rangiffler.jupiter.extension;
 
 import com.microsoft.playwright.BrowserContext;
+import com.microsoft.playwright.PlaywrightException;
 import com.microsoft.playwright.Tracing;
 import com.microsoft.playwright.impl.junit.BrowserContextExtension;
 import io.qameta.allure.Allure;
@@ -12,7 +13,6 @@ import org.opentest4j.TestAbortedException;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -38,7 +38,7 @@ public final class TraceExtension implements BeforeEachCallback, AfterEachCallba
     }
 
     /**
-     * Runs after the test and its {@code @AfterEach} methods but before Playwright closes the context, so the trace can still be stopped; a test that passed or was aborted by an assumption discards it, and a test whose trace did not start, because an earlier extension failed first, has nothing to stop.
+     * Runs after the test and its {@code @AfterEach} methods but before Playwright closes the context, so the trace can still be stopped; a test that passed or was aborted by an assumption discards it, and a test whose trace did not start, because an earlier extension failed first, has nothing to stop; a trace that cannot be saved fails the test with the path in the message, and the failure of the test itself stays the first one.
      */
     @Override
     public void afterEach(ExtensionContext extensionContext) {
@@ -62,8 +62,8 @@ public final class TraceExtension implements BeforeEachCallback, AfterEachCallba
             try (InputStream content = Files.newInputStream(file)) {
                 Allure.attachment("trace.zip", "application/zip", content, AttachmentOptions.withFileExtension(".zip"));
             }
-        } catch (IOException exception) {
-            throw new UncheckedIOException("Cannot save the trace of the failed test to " + file, exception);
+        } catch (IOException | PlaywrightException exception) {
+            throw new IllegalStateException("Cannot save the trace of the failed test to " + file, exception);
         }
     }
 }

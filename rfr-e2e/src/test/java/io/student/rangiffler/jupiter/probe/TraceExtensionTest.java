@@ -3,6 +3,7 @@ package io.student.rangiffler.jupiter.probe;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.platform.engine.TestExecutionResult;
 import org.junit.platform.testkit.engine.EngineExecutionResults;
 import org.junit.platform.testkit.engine.EngineTestKit;
 
@@ -11,6 +12,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -23,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.platform.engine.discovery.DiscoverySelectors.selectClass;
 
 /**
- * Runs the sample UI tests of {@link TraceSamples} through the JUnit engine against the running stand to check that {@code TraceExtension} keeps {@code trace.zip} only for a failed test and never overwrites the trace of another run.
+ * Runs the sample UI tests of {@link TraceSamples} through the JUnit engine, which needs Chromium and the running stand, to check that {@code TraceExtension} keeps {@code trace.zip} only for a failed test and never overwrites the trace of another run.
  */
 @DisplayName("TraceExtension keeps the trace of a failed test only")
 @Tag("extension")
@@ -35,9 +37,24 @@ class TraceExtensionTest {
         Instant started = Instant.now();
 
         assertEquals(
-                List.of(1L, 1L),
-                List.of(run(TraceSamples.FailedSample.class).testEvents().failed().count(), written(TraceSamples.FailedSample.class, started)),
+                List.of(1L, 1),
+                List.of(run(TraceSamples.FailedSample.class).testEvents().failed().count(), written(TraceSamples.FailedSample.class, started).size()),
                 "Sample test did not fail or its trace was not saved"
+        );
+    }
+
+    @Test
+    @DisplayName("The folder of a trace is named after the method and eight hex digits of the test id")
+    void shouldNameTraceFolderAfterMethodAndHash() {
+        Instant started = Instant.now();
+        run(TraceSamples.FailedSample.class);
+
+        assertEquals(
+                List.of(true),
+                written(TraceSamples.FailedSample.class, started).stream()
+                        .map(trace -> trace.getParent().getFileName().toString().matches("body-[0-9a-f]{8}"))
+                        .toList(),
+                "Trace folder was not named after the method and the hash of the test id"
         );
     }
 
@@ -47,9 +64,45 @@ class TraceExtensionTest {
         Instant started = Instant.now();
 
         assertEquals(
-                List.of(2L, 2L),
-                List.of(run(TraceSamples.RepeatedSample.class).testEvents().failed().count(), written(TraceSamples.RepeatedSample.class, started)),
+                List.of(2L, 2),
+                List.of(run(TraceSamples.RepeatedSample.class).testEvents().failed().count(), written(TraceSamples.RepeatedSample.class, started).size()),
                 "Repetitions did not both fail or one trace overwrote the other"
+        );
+    }
+
+    @Test
+    @DisplayName("Two arguments of a failed parameterized test leave two traces")
+    void shouldKeepTraceOfEveryArgument() {
+        Instant started = Instant.now();
+
+        assertEquals(
+                List.of(2L, 2),
+                List.of(run(TraceSamples.ParameterizedSample.class).testEvents().failed().count(), written(TraceSamples.ParameterizedSample.class, started).size()),
+                "Arguments did not both fail or one trace overwrote the other"
+        );
+    }
+
+    @Test
+    @DisplayName("Two overloaded failed methods leave two traces")
+    void shouldKeepTraceOfEveryOverload() {
+        Instant started = Instant.now();
+
+        assertEquals(
+                List.of(2L, 2),
+                List.of(run(TraceSamples.OverloadedSample.class).testEvents().failed().count(), written(TraceSamples.OverloadedSample.class, started).size()),
+                "Overloads did not both fail or one trace overwrote the other"
+        );
+    }
+
+    @Test
+    @DisplayName("A test whose body passes but whose @AfterEach fails leaves its trace")
+    void shouldKeepTraceWhenAfterEachFails() {
+        Instant started = Instant.now();
+
+        assertEquals(
+                List.of(1L, 1),
+                List.of(run(TraceSamples.FailedAfterEachSample.class).testEvents().failed().count(), written(TraceSamples.FailedAfterEachSample.class, started).size()),
+                "Sample test did not fail in @AfterEach or its trace was not saved"
         );
     }
 
@@ -59,9 +112,21 @@ class TraceExtensionTest {
         Instant started = Instant.now();
 
         assertEquals(
-                List.of(1L, 0L),
-                List.of(run(TraceSamples.AbortedSample.class).testEvents().aborted().count(), written(TraceSamples.AbortedSample.class, started)),
+                List.of(1L, 0),
+                List.of(run(TraceSamples.AbortedSample.class).testEvents().aborted().count(), written(TraceSamples.AbortedSample.class, started).size()),
                 "Sample test was not aborted or its trace was saved"
+        );
+    }
+
+    @Test
+    @DisplayName("A test aborted in @BeforeEach leaves no trace")
+    void shouldDiscardTraceOfTestAbortedInBeforeEach() {
+        Instant started = Instant.now();
+
+        assertEquals(
+                List.of(1L, 0),
+                List.of(run(TraceSamples.AbortedBeforeEachSample.class).testEvents().aborted().count(), written(TraceSamples.AbortedBeforeEachSample.class, started).size()),
+                "Sample test was not aborted in @BeforeEach or its trace was saved"
         );
     }
 
@@ -71,14 +136,32 @@ class TraceExtensionTest {
         Instant started = Instant.now();
 
         assertEquals(
-                List.of(1L, 0L),
-                List.of(run(TraceSamples.PassedSample.class).testEvents().succeeded().count(), written(TraceSamples.PassedSample.class, started)),
+                List.of(1L, 0),
+                List.of(run(TraceSamples.PassedSample.class).testEvents().succeeded().count(), written(TraceSamples.PassedSample.class, started).size()),
                 "Sample test did not pass or its trace was saved"
         );
     }
 
+    @Test
+    @DisplayName("A trace that cannot be saved is reported with its path and the test's own failure stays first")
+    void shouldReportTraceThatCannotBeSaved() {
+        Path blocker = Path.of("test-results", TraceSamples.UnwritableSample.class.getName());
+        block(blocker);
+        Throwable failure = failure(run(TraceSamples.UnwritableSample.class));
+
+        assertEquals(
+                List.of("Sample failure", true),
+                List.of(
+                        failure.getMessage(),
+                        Arrays.stream(failure.getSuppressed()).anyMatch(suppressed -> suppressed.getMessage().startsWith("Cannot save the trace of the failed test to " + blocker))
+                ),
+                "Own failure of the test was not first or the unsaved trace was not reported with its path"
+        );
+    }
+
     private static EngineExecutionResults run(Class<?> sample) {
-        try (ExecutorService thread = Executors.newSingleThreadExecutor()) {
+        ExecutorService thread = Executors.newSingleThreadExecutor();
+        try {
             return thread.submit(() -> EngineTestKit.engine("junit-jupiter")
                     .selectors(selectClass(sample))
                     .configurationParameter("rfr.testkit", "true")
@@ -89,19 +172,39 @@ class TraceExtensionTest {
             throw new IllegalStateException("Interrupted while running the sample " + sample.getSimpleName(), exception);
         } catch (ExecutionException | TimeoutException exception) {
             throw new IllegalStateException("Cannot run the sample " + sample.getSimpleName(), exception);
+        } finally {
+            thread.shutdownNow();
         }
     }
 
-    private static long written(Class<?> sample, Instant started) {
+    private static Throwable failure(EngineExecutionResults results) {
+        return results.testEvents().failed().stream()
+                .map(event -> event.getRequiredPayload(TestExecutionResult.class).getThrowable().orElseThrow())
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private static void block(Path blocker) {
+        try {
+            Files.createDirectories(blocker.getParent());
+            if (Files.notExists(blocker)) {
+                Files.createFile(blocker);
+            }
+        } catch (IOException exception) {
+            throw new UncheckedIOException("Cannot put a file where the trace folder would be at " + blocker, exception);
+        }
+    }
+
+    private static List<Path> written(Class<?> sample, Instant started) {
         Path folder = Path.of("test-results", sample.getName());
         if (Files.notExists(folder)) {
-            return 0L;
+            return List.of();
         }
         try (Stream<Path> files = Files.walk(folder)) {
             return files
                     .filter(file -> file.getFileName().toString().equals("trace.zip"))
                     .filter(file -> modified(file).isAfter(started))
-                    .count();
+                    .toList();
         } catch (IOException exception) {
             throw new UncheckedIOException("Cannot list the traces in " + folder, exception);
         }
