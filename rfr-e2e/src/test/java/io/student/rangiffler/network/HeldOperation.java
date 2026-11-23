@@ -28,14 +28,13 @@ public final class HeldOperation implements GqlOperation {
     }
 
     /**
-     * Keeps a request of its operation until the release, and sends it to the backend at once when the operation is released already; a request of any other operation goes to the backend untouched.
+     * Keeps the request until the release, and sends it to the backend at once when the operation is released already. The release is checked after the request is parked, so a release that comes in between cannot leave it there, and the removal from the list makes sure a request goes on exactly once.
      */
     @Override
     public void accept(Route route) {
-        if (released.get() || !GqlRequest.isOperation(route.request(), name)) {
+        parked.add(route);
+        if (released.get() && parked.remove(route)) {
             route.fallback();
-        } else {
-            parked.add(route);
         }
     }
 
@@ -45,9 +44,7 @@ public final class HeldOperation implements GqlOperation {
     @Step("Release the held operation")
     public void release() {
         if (released.compareAndSet(false, true)) {
-            List<Route> waiting = List.copyOf(parked);
-            parked.clear();
-            waiting.forEach(Route::fallback);
+            List.copyOf(parked).stream().filter(parked::remove).forEach(Route::fallback);
         }
     }
 }

@@ -39,14 +39,10 @@ public final class StubbedOperation implements GqlOperation {
     }
 
     /**
-     * Answers the request of its operation with the response and sends any other request to the backend; the frontend sits on another origin than the API, so the answer must allow it.
+     * Answers the request with the response; the frontend sits on another origin than the API, so the answer must allow it.
      */
     @Override
     public void accept(Route route) {
-        if (!GqlRequest.isOperation(route.request(), name)) {
-            route.fallback();
-            return;
-        }
         route.fulfill(new Route.FulfillOptions()
                 .setStatus(200)
                 .setContentType("application/json")

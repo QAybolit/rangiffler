@@ -4,12 +4,12 @@ import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Route;
 import io.qameta.allure.Step;
 import io.student.rangiffler.config.TestConfig;
-import io.student.rangiffler.domain.GqlErrorType;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The GraphQL operations of the API that a test handles itself in a browser context; the other requests of the context go to the backend as they are.
@@ -18,13 +18,13 @@ public final class GqlStubs implements AutoCloseable {
 
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
-    private final List<GqlOperation> operations;
+    private final Map<String, GqlOperation> operations;
 
     /**
      * Starts to watch the GraphQL endpoint of the API in the context, handling nothing until an operation is registered.
      */
     public GqlStubs(BrowserContext context) {
-        this.operations = new CopyOnWriteArrayList<>();
+        this.operations = new ConcurrentHashMap<>();
         context.route(TestConfig.apiUrl() + "/graphql", this::answer);
     }
 
@@ -32,8 +32,7 @@ public final class GqlStubs implements AutoCloseable {
      * Makes the context hand the requests of the operation to it; an operation of the same name registered before is replaced.
      */
     public GqlStubs register(GqlOperation operation) {
-        operations.removeIf(registered -> registered.name().equals(operation.name()));
-        operations.add(operation);
+        operations.put(operation.name(), operation);
         return this;
     }
 
@@ -78,10 +77,7 @@ public final class GqlStubs implements AutoCloseable {
             route.fallback();
             return;
         }
-        GqlRequest request = new GqlRequest(route.request());
-        operations.stream()
-                .filter(operation -> request.isOperation(operation.name()))
-                .findFirst()
+        Optional.ofNullable(operations.get(new GqlRequest(route.request()).operationName()))
                 .ifPresentOrElse(operation -> operation.accept(route), route::fallback);
     }
 }

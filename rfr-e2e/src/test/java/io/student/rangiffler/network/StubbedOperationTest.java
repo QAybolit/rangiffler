@@ -7,8 +7,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Proxy;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -57,22 +55,6 @@ class StubbedOperationTest {
         );
     }
 
-    @Test
-    @DisplayName("Sends a request of another operation to the backend")
-    void shouldSendAnotherOperationToBackend() {
-        List<String> outcomes = new ArrayList<>();
-        new StubbedOperation("GetFeed", "gql/GetFeed.json").accept(route("{\"operationName\":\"GetPeople\"}", outcomes));
-        assertEquals(List.of("fallback"), outcomes, "A request of another operation was answered by the stub");
-    }
-
-    @Test
-    @DisplayName("Sends a request without a body to the backend")
-    void shouldSendRequestWithoutBodyToBackend() {
-        List<String> outcomes = new ArrayList<>();
-        new StubbedOperation("GetFeed", "gql/GetFeed.json").accept(route(null, outcomes));
-        assertEquals(List.of("fallback"), outcomes, "A request without a body was answered by the stub");
-    }
-
     private static Route.FulfillOptions answer(StubbedOperation operation) {
         AtomicReference<Route.FulfillOptions> options = new AtomicReference<>();
         operation.accept((Route) Proxy.newProxyInstance(
@@ -88,21 +70,6 @@ class StubbedOperationTest {
                 }
         ));
         return options.get();
-    }
-
-    private static Route route(String body, List<String> outcomes) {
-        return (Route) Proxy.newProxyInstance(
-                Route.class.getClassLoader(),
-                new Class<?>[]{Route.class},
-                (proxy, method, args) -> switch (method.getName()) {
-                    case "request" -> request(body);
-                    case "fallback" -> {
-                        outcomes.add("fallback");
-                        yield null;
-                    }
-                    default -> throw new UnsupportedOperationException(method.getName());
-                }
-        );
     }
 
     private static Request request(String body) {

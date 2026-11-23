@@ -4,9 +4,9 @@ import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Request;
 import com.microsoft.playwright.Route;
 import io.student.rangiffler.config.TestConfig;
-import io.student.rangiffler.domain.GqlErrorType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
@@ -61,9 +61,10 @@ class GqlStubsTest {
     void shouldAnswerWithError() {
         AtomicReference<Consumer<Route>> handler = new AtomicReference<>();
         new GqlStubs(context(new AtomicReference<>(), handler)).error("FriendshipAction", GqlErrorType.NOT_FOUND, "Cannot find \"bob\"");
+        JsonMapper mapper = JsonMapper.builder().build();
         assertEquals(
-                List.of("fulfill:{\"errors\":[{\"message\":\"Cannot find \\\"bob\\\"\",\"extensions\":{\"classification\":\"NOT_FOUND\"}}]}"),
-                outcomes(handler.get(), "{\"operationName\":\"FriendshipAction\"}"),
+                mapper.readTree("{\"errors\":[{\"message\":\"Cannot find \\\"bob\\\"\",\"extensions\":{\"classification\":\"NOT_FOUND\"}}]}"),
+                mapper.readTree(outcomes(handler.get(), "{\"operationName\":\"FriendshipAction\"}").getFirst().substring("fulfill:".length())),
                 "The operation was not answered with the error of the given type and text"
         );
     }
@@ -266,6 +267,12 @@ class GqlStubsTest {
                         }
                         case "fulfill" -> outcomes.add("fulfill:" + ((Route.FulfillOptions) args[0]).body);
                         case "fallback" -> outcomes.add("fallback");
+                        case "equals" -> {
+                            return proxy == args[0];
+                        }
+                        case "hashCode" -> {
+                            return System.identityHashCode(proxy);
+                        }
                         default -> throw new UnsupportedOperationException(method.getName());
                     }
                     return null;
