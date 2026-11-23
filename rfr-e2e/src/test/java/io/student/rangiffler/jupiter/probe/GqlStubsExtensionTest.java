@@ -1,0 +1,209 @@
+package io.student.rangiffler.jupiter.probe;
+
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.junit.UsePlaywright;
+import io.student.rangiffler.config.TestConfig;
+import io.student.rangiffler.jupiter.annotation.UiTest;
+import io.student.rangiffler.jupiter.extension.GqlStubsExtension;
+import io.student.rangiffler.jupiter.extension.PlaywrightOptions;
+import io.student.rangiffler.network.GqlStubs;
+import io.student.rangiffler.network.HeldOperation;
+import io.student.rangiffler.network.StubOperation;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestReporter;
+import org.junit.jupiter.api.extension.ParameterResolutionException;
+import org.junit.platform.engine.TestExecutionResult;
+import org.junit.platform.engine.reporting.ReportEntry;
+import org.junit.platform.testkit.engine.EngineExecutionResults;
+import org.junit.platform.testkit.engine.EngineTestKit;
+
+import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.platform.engine.discovery.DiscoverySelectors.selectClass;
+
+/**
+ * Runs sample tests through the JUnit engine, each in a thread of its own because Playwright keeps its instance in a thread local, to check what {@link GqlStubsExtension} gives a test.
+ */
+@DisplayName("GqlStubsExtension gives a test the stubs of its browser context")
+@Tag("ui")
+@UsePlaywright(PlaywrightOptions.class)
+class GqlStubsExtensionTest {
+
+    @Test
+    @DisplayName("A registered operation is answered in the browser context of the test")
+    void shouldAnswerRegisteredOperationInBrowser() {
+        assertEquals(
+                "{\"data\":{\"feed\":[41]}}",
+                values(run(AnsweringSample.class), "answer").getFirst(),
+                "The browser of the test did not get the response of the registered operation"
+        );
+    }
+
+    @Test
+    @DisplayName("A held operation gets no answer in the browser until it is released")
+    void shouldHoldOperationInBrowserUntilRelease() {
+        EngineExecutionResults results = run(HeldSample.class);
+        assertEquals(
+                List.of("pending", "answered"),
+                List.of(values(results, "before").stream().findFirst().orElse("none"), values(results, "after").stream().findFirst().orElse("none")),
+                "The held operation was answered before the release or did not reach the backend after it"
+        );
+    }
+
+    @Test
+    @DisplayName("A @BeforeEach method and the test get the same stubs")
+    void shouldShareStubsBetweenBeforeEachAndTest() {
+        assertEquals(
+                "true",
+                values(run(SharedSample.class), "same").getFirst(),
+                "The @BeforeEach method and the test got different stubs"
+        );
+    }
+
+    @Test
+    @DisplayName("A @BeforeAll method cannot get the stubs")
+    void shouldFailStubsOnBeforeAll() {
+        assertEquals(
+                List.of(ParameterResolutionException.class, "GqlStubs is available only in a test method or a @BeforeEach method"),
+                containerFailure(run(BeforeAllSample.class)),
+                "A @BeforeAll method was given the stubs or failed with another error"
+        );
+    }
+
+    private static EngineExecutionResults run(Class<?> sample) {
+        ExecutorService thread = Executors.newSingleThreadExecutor();
+        try {
+            return thread.submit(() -> EngineTestKit.engine("junit-jupiter")
+                    .selectors(selectClass(sample))
+                    .configurationParameter("rfr.testkit", "true")
+                    .execute()).get(120, TimeUnit.SECONDS);
+        } catch (InterruptedException | ExecutionException | TimeoutException e) {
+            throw new IllegalStateException("Cannot run the sample " + sample.getSimpleName(), e);
+        } finally {
+            thread.shutdownNow();
+        }
+    }
+
+    private static List<Object> containerFailure(EngineExecutionResults results) {
+        Throwable failure = results.containerEvents().failed().stream()
+                .map(event -> event.getRequiredPayload(TestExecutionResult.class).getThrowable().orElseThrow())
+                .findFirst()
+                .orElseThrow();
+        return List.of(failure.getClass(), failure.getMessage());
+    }
+
+    private static List<String> values(EngineExecutionResults results, String key) {
+        return results.allEvents().reportingEntryPublished().stream()
+                .map(event -> event.getRequiredPayload(ReportEntry.class).getKeyValuePairs())
+                .filter(pairs -> pairs.containsKey(key))
+                .map(pairs -> pairs.get(key))
+                .toList();
+    }
+
+    /**
+     * Sample test that registers an operation and asks for it from the page, the way the frontend does.
+     */
+    @ProbeTarget
+    @UiTest
+    static class AnsweringSample {
+
+        @Test
+        void body(Page page, GqlStubs stubs, TestReporter reporter) {
+            stubs.register(new StubOperation("GetFeed", "{\"data\":{\"feed\":[41]}}"));
+            page.navigate(TestConfig.frontUrl());
+            reporter.publishEntry("answer", String.valueOf(page.evaluate(
+                    """
+                    async url => {
+                        const response = await fetch(url, {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer none'},
+                            body: JSON.stringify({operationName: 'GetFeed', variables: {}})
+                        });
+                        return await response.text();
+                    }
+                    """,
+                    TestConfig.apiUrl() + "/graphql"
+            )));
+        }
+    }
+
+    /**
+     * Sample test that holds an operation, starts the request from the page and releases it, the way a test looks at a loading page.
+     */
+    @ProbeTarget
+    @UiTest
+    static class HeldSample {
+
+        @Test
+        void body(Page page, GqlStubs stubs, TestReporter reporter) {
+            HeldOperation held = stubs.hold("GetFeed");
+            page.navigate(TestConfig.frontUrl());
+            page.waitForRequest(
+                    request -> request.url().equals(TestConfig.apiUrl() + "/graphql"),
+                    () -> page.evaluate(
+                            """
+                            url => {
+                                window.answer = 'pending';
+                                fetch(url, {
+                                    method: 'POST',
+                                    headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer none'},
+                                    body: JSON.stringify({operationName: 'GetFeed', variables: {}})
+                                }).then(response => response.text()).then(text => { window.answer = 'answered'; }).catch(error => { window.answer = 'answered'; });
+                            }
+                            """,
+                            TestConfig.apiUrl() + "/graphql"
+                    )
+            );
+            reporter.publishEntry("before", String.valueOf(page.evaluate("() => window.answer")));
+            held.release();
+            page.waitForFunction("() => window.answer !== 'pending'");
+            reporter.publishEntry("after", String.valueOf(page.evaluate("() => window.answer")));
+        }
+    }
+
+    /**
+     * Sample test whose {@code @BeforeEach} method and test method both ask for the stubs.
+     */
+    @ProbeTarget
+    @UiTest
+    static class SharedSample {
+
+        private GqlStubs before;
+
+        @BeforeEach
+        void prepare(GqlStubs stubs) {
+            this.before = stubs;
+        }
+
+        @Test
+        void body(GqlStubs stubs, TestReporter reporter) {
+            reporter.publishEntry("same", String.valueOf(before == stubs));
+        }
+    }
+
+    /**
+     * Sample class that asks for the stubs in a class-level method.
+     */
+    @ProbeTarget
+    @UiTest
+    static class BeforeAllSample {
+
+        @BeforeAll
+        static void prepare(GqlStubs stubs) {
+        }
+
+        @Test
+        void body() {
+        }
+    }
+}

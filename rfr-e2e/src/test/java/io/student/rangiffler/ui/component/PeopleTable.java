@@ -2,6 +2,7 @@ package io.student.rangiffler.ui.component;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.AriaRole;
 import io.qameta.allure.Step;
 import org.junit.jupiter.api.function.Executable;
 
@@ -15,11 +16,29 @@ public final class PeopleTable {
     private final Page page;
     private final Locator rows;
     private final Locator emptyState;
+    private final Locator loader;
 
     public PeopleTable(Page page) {
         this.page = page;
         this.rows = page.getByTestId("people-row");
         this.emptyState = page.getByText("There are no users yet");
+        this.loader = page.getByRole(AriaRole.PROGRESSBAR, new Page.GetByRoleOptions().setName("Loading people"));
+    }
+
+    @Step("Check that the table is loading")
+    public PeopleTable shouldBeLoading() {
+        assertAll(
+                "The table does not show the loader instead of the empty-state text",
+                () -> assertThat(loader).isVisible(),
+                () -> assertThat(emptyState).hasCount(0)
+        );
+        return this;
+    }
+
+    @Step("Check that the table has finished loading")
+    public PeopleTable shouldNotBeLoading() {
+        assertThat(loader).hasCount(0);
+        return this;
     }
 
     public PeopleRow row(String username) {

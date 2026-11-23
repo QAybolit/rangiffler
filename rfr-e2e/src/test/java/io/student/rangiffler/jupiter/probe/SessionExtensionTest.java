@@ -3,6 +3,7 @@ package io.student.rangiffler.jupiter.probe;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.impl.junit.BrowserExtension;
 import com.microsoft.playwright.junit.UsePlaywright;
+import io.student.rangiffler.config.TestConfig;
 import io.student.rangiffler.data.GuestSession;
 import io.student.rangiffler.data.TestUser;
 import io.student.rangiffler.data.UserSession;
@@ -15,6 +16,8 @@ import io.student.rangiffler.jupiter.annotation.User;
 import io.student.rangiffler.jupiter.extension.PlaywrightOptions;
 import io.student.rangiffler.jupiter.extension.SessionExtension;
 import io.student.rangiffler.jupiter.extension.UserExtension;
+import io.student.rangiffler.network.GqlStubs;
+import io.student.rangiffler.network.StubOperation;
 import io.student.rangiffler.ui.page.MyTravelsPage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -261,6 +264,45 @@ class SessionExtensionTest {
         );
     }
 
+    @Test
+    @DisplayName("A session that asks for stubs answers the registered operation in its own context only")
+    void shouldAnswerStubbedOperationInSessionContextOnly() {
+        EngineExecutionResults results = run(StubbedGuest.class);
+        List<Throwable> failures = results.testEvents().failed().stream()
+                .map(event -> event.getRequiredPayload(TestExecutionResult.class).getThrowable().orElseThrow())
+                .toList();
+
+        assertEquals(
+                List.of("true", StubbedGuest.RESPONSE, "true"),
+                List.of(
+                        values(results, "stubs").stream().findFirst().orElse("none"),
+                        values(results, "session.answer").stream().findFirst().orElse("none"),
+                        String.valueOf(!StubbedGuest.RESPONSE.equals(values(results, "main.answer").stream().findFirst().orElse("none")))
+                ),
+                "Session stubs were missing, did not answer in the session or answered in the context of the test too; the sample failed with " + failures
+        );
+    }
+
+    @Test
+    @DisplayName("A session that does not ask for stubs has none")
+    void shouldGiveNoStubsUnlessAsked() {
+        assertEquals(
+                "false",
+                values(run(UnstubbedGuest.class), "stubs").getFirst(),
+                "A session that did not ask for stubs got them"
+        );
+    }
+
+    @Test
+    @DisplayName("A test that asks for GqlStubs twice fails with a parameter resolution error")
+    void shouldFailOnTwoStubsParameters() {
+        assertEquals(
+                List.of(ParameterResolutionException.class, "GqlStubs may be asked only once, the stubs of an additional session are in the session"),
+                failure(run(TwoStubs.class)),
+                "Two GqlStubs parameters did not fail with the expected error"
+        );
+    }
+
     private static EngineExecutionResults run(Class<?> sample) {
         ExecutorService thread = Executors.newSingleThreadExecutor();
         try {
@@ -315,6 +357,70 @@ class SessionExtensionTest {
 
     private static String existence(String username) {
         return "auth=" + AuthUserRepository.userExists(username) + ",api=" + ApiUserRepository.userExists(username);
+    }
+
+    /**
+     * Sample test that registers an operation in the stubs of a guest session and asks for it from the page of the session and from the page of the test.
+     */
+    @ProbeTarget
+    @UiTest
+    static class StubbedGuest {
+
+        static final String RESPONSE = "{\"data\":{\"feed\":[43]}}";
+
+        @Test
+        void body(Page page, @Session(useStubs = true) GuestSession guest, TestReporter reporter) {
+            reporter.publishEntry("stubs", String.valueOf(guest.stubs().isPresent()));
+            guest.stubs().orElseThrow().register(new StubOperation("GetFeed", RESPONSE));
+            reporter.publishEntry("session.answer", ask(guest.page()));
+            reporter.publishEntry("main.answer", ask(page));
+        }
+
+        private static String ask(Page page) {
+            page.navigate(TestConfig.frontUrl());
+            return String.valueOf(page.evaluate(
+                    """
+                    async url => {
+                        try {
+                            const response = await fetch(url, {
+                                method: 'POST',
+                                headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer none'},
+                                body: JSON.stringify({operationName: 'GetFeed', variables: {}})
+                            });
+                            return await response.text();
+                        } catch (error) {
+                            return 'not answered by the backend';
+                        }
+                    }
+                    """,
+                    TestConfig.apiUrl() + "/graphql"
+            ));
+        }
+    }
+
+    /**
+     * Sample test with a guest session that does not ask for stubs.
+     */
+    @ProbeTarget
+    @UiTest
+    static class UnstubbedGuest {
+
+        @Test
+        void body(@Session GuestSession guest, TestReporter reporter) {
+            reporter.publishEntry("stubs", String.valueOf(guest.stubs().isPresent()));
+        }
+    }
+
+    /**
+     * Sample test that asks for the stubs of its context twice.
+     */
+    @ProbeTarget
+    @UiTest
+    static class TwoStubs {
+
+        @Test
+        void body(GqlStubs first, GqlStubs second) {
+        }
     }
 
     /**

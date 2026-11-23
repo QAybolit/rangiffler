@@ -134,6 +134,18 @@ public final class PeoplePage {
         return this;
     }
 
+    @Step("Check that the table is loading")
+    public PeoplePage shouldBeLoading() {
+        table.shouldBeLoading();
+        return this;
+    }
+
+    @Step("Check that the table has finished loading")
+    public PeoplePage shouldNotBeLoading() {
+        table.shouldNotBeLoading();
+        return this;
+    }
+
     @Step("Check that the table is empty")
     public PeoplePage shouldBeEmpty() {
         table.shouldBeEmpty();

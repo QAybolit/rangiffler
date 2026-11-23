@@ -8,6 +8,7 @@ import io.student.rangiffler.data.UserSession;
 import io.student.rangiffler.data.fixture.SessionFixture;
 import io.student.rangiffler.jupiter.annotation.Session;
 import io.student.rangiffler.jupiter.annotation.User;
+import io.student.rangiffler.network.GqlStubs;
 import io.student.rangiffler.ui.flow.SignIn;
 import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.AfterTestExecutionCallback;
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.extension.ParameterResolver;
 
 import java.lang.reflect.Method;
 import java.util.Arrays;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
@@ -31,6 +33,8 @@ public final class SessionExtension implements BeforeEachCallback, ParameterReso
     private static final String SESSION = "session-";
 
     private static final String TRACE = "trace-";
+
+    private static final String STUBS = "stubs-";
 
     /**
      * Fails the test when {@code @Session} stands on a parameter of another type than {@code UserSession} or {@code GuestSession}, because the other resolver of that type would ignore the annotation and the test would run without the context it asks for.
@@ -63,12 +67,14 @@ public final class SessionExtension implements BeforeEachCallback, ParameterReso
     public Object resolveParameter(ParameterContext parameterContext, ExtensionContext extensionContext) {
         validate(parameterContext, extensionContext);
         if (isGuest(parameterContext)) {
-            return new GuestSession(open(parameterContext, extensionContext));
+            Page guest = open(parameterContext, extensionContext);
+            return new GuestSession(guest, stubs(parameterContext, extensionContext, guest));
         }
         TestUser user = UserExtension.fixture(parameterContext, extensionContext).user();
         Page page = open(parameterContext, extensionContext);
+        Optional<GqlStubs> stubs = stubs(parameterContext, extensionContext, page);
         new SignIn().signIn(page, user.username(), user.password());
-        return new UserSession(page, user);
+        return new UserSession(page, user, stubs);
     }
 
     /**
@@ -113,6 +119,18 @@ public final class SessionExtension implements BeforeEachCallback, ParameterReso
         );
         ContextTimeouts.apply(fixture.page().context());
         return fixture.page();
+    }
+
+    /**
+     * Gives the session the stubs of its context only when {@code @Session} asks for them, and keeps them in the Store, which closes them after the test.
+     */
+    private static Optional<GqlStubs> stubs(ParameterContext parameterContext, ExtensionContext extensionContext, Page page) {
+        if (!parameterContext.findAnnotation(Session.class).orElseThrow().useStubs()) {
+            return Optional.empty();
+        }
+        GqlStubs stubs = new GqlStubs(page.context());
+        extensionContext.getStore(NAMESPACE).put(STUBS + parameterContext.getIndex(), stubs);
+        return Optional.of(stubs);
     }
 
     private static boolean isGuest(ParameterContext parameterContext) {
