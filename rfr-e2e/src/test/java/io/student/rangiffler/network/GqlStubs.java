@@ -4,14 +4,19 @@ import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Route;
 import io.qameta.allure.Step;
 import io.student.rangiffler.config.TestConfig;
+import io.student.rangiffler.domain.GqlErrorType;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * The GraphQL operations of the API that a test handles itself in a browser context; the other requests of the context go to the backend as they are.
  */
 public final class GqlStubs implements AutoCloseable {
+
+    private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
     private final List<GqlOperation> operations;
 
@@ -30,6 +35,24 @@ public final class GqlStubs implements AutoCloseable {
         operations.removeIf(registered -> registered.name().equals(operation.name()));
         operations.add(operation);
         return this;
+    }
+
+    /**
+     * Answers the operation with the JSON of a file in the test resources instead of the backend, replacing any operation registered under that name.
+     */
+    @Step("Stub the operation {operationName} with the body of {resource}")
+    public GqlStubs shouldReturnBody(String operationName, String resource) {
+        return register(new StubbedOperation(operationName, resource));
+    }
+
+    /**
+     * Answers the operation with a GraphQL error of the given type and message, the way the backend does it: status 200 and an {@code errors} list the frontend reads the classification from.
+     */
+    @Step("Stub the operation {operationName} with the error {type}: {text}")
+    public GqlStubs error(String operationName, GqlErrorType type, String text) {
+        return register(new StubbedOperation(operationName, MAPPER.valueToTree(
+                Map.of("errors", List.of(Map.of("message", text, "extensions", Map.of("classification", type.name()))))
+        )));
     }
 
     /**

@@ -4,6 +4,7 @@ import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Request;
 import com.microsoft.playwright.Route;
 import io.student.rangiffler.config.TestConfig;
+import io.student.rangiffler.domain.GqlErrorType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,11 +36,35 @@ class GqlStubsTest {
     @DisplayName("Answers a registered operation with its response")
     void shouldAnswerRegisteredOperation() {
         AtomicReference<Consumer<Route>> handler = new AtomicReference<>();
-        new GqlStubs(context(new AtomicReference<>(), handler)).register(new StubOperation("GetFeed", "{\"data\":{\"feed\":[7]}}"));
+        new GqlStubs(context(new AtomicReference<>(), handler)).register(new StubbedOperation("GetFeed", "gql/GetFeed.json"));
         assertEquals(
-                List.of("fulfill:{\"data\":{\"feed\":[7]}}"),
+                List.of("fulfill:{\"data\":{\"feed\":[41]}}"),
                 outcomes(handler.get(), "{\"operationName\":\"GetFeed\"}"),
                 "The registered operation was not answered with its response"
+        );
+    }
+
+    @Test
+    @DisplayName("Answers an operation with the body of a resource file")
+    void shouldReturnBodyOfResource() {
+        AtomicReference<Consumer<Route>> handler = new AtomicReference<>();
+        new GqlStubs(context(new AtomicReference<>(), handler)).shouldReturnBody("GetFeed", "gql/GetFeedEmpty.json");
+        assertEquals(
+                List.of("fulfill:{\"data\":{\"feed\":[]}}"),
+                outcomes(handler.get(), "{\"operationName\":\"GetFeed\"}"),
+                "The operation was not answered with the body of the resource"
+        );
+    }
+
+    @Test
+    @DisplayName("Answers an operation with a GraphQL error of the given type and text")
+    void shouldAnswerWithError() {
+        AtomicReference<Consumer<Route>> handler = new AtomicReference<>();
+        new GqlStubs(context(new AtomicReference<>(), handler)).error("FriendshipAction", GqlErrorType.NOT_FOUND, "Cannot find \"bob\"");
+        assertEquals(
+                List.of("fulfill:{\"errors\":[{\"message\":\"Cannot find \\\"bob\\\"\",\"extensions\":{\"classification\":\"NOT_FOUND\"}}]}"),
+                outcomes(handler.get(), "{\"operationName\":\"FriendshipAction\"}"),
+                "The operation was not answered with the error of the given type and text"
         );
     }
 
@@ -47,7 +72,7 @@ class GqlStubsTest {
     @DisplayName("Passes an operation without a stub to the backend")
     void shouldPassOperationWithoutStub() {
         AtomicReference<Consumer<Route>> handler = new AtomicReference<>();
-        new GqlStubs(context(new AtomicReference<>(), handler)).register(new StubOperation("GetFeed", "{}"));
+        new GqlStubs(context(new AtomicReference<>(), handler)).register(new StubbedOperation("GetFeed", "gql/GetFeed.json"));
         assertEquals(
                 List.of("fallback"),
                 outcomes(handler.get(), "{\"operationName\":\"GetPeople\"}"),
@@ -59,7 +84,7 @@ class GqlStubsTest {
     @DisplayName("Passes a request without a body to the backend")
     void shouldPassRequestWithoutBody() {
         AtomicReference<Consumer<Route>> handler = new AtomicReference<>();
-        new GqlStubs(context(new AtomicReference<>(), handler)).register(new StubOperation("GetFeed", "{}"));
+        new GqlStubs(context(new AtomicReference<>(), handler)).register(new StubbedOperation("GetFeed", "gql/GetFeed.json"));
         assertEquals(
                 List.of("fallback"),
                 outcomes(handler.get(), null),
@@ -71,7 +96,7 @@ class GqlStubsTest {
     @DisplayName("Forgets the registered operations on close")
     void shouldForgetOperationsOnClose() {
         AtomicReference<Consumer<Route>> handler = new AtomicReference<>();
-        GqlStubs stubs = new GqlStubs(context(new AtomicReference<>(), handler)).register(new StubOperation("GetFeed", "{}"));
+        GqlStubs stubs = new GqlStubs(context(new AtomicReference<>(), handler)).register(new StubbedOperation("GetFeed", "gql/GetFeed.json"));
         stubs.close();
         assertEquals(
                 List.of("fallback"),
@@ -85,10 +110,10 @@ class GqlStubsTest {
     void shouldAnswerWithLastRegisteredOperation() {
         AtomicReference<Consumer<Route>> handler = new AtomicReference<>();
         new GqlStubs(context(new AtomicReference<>(), handler))
-                .register(new StubOperation("GetFeed", "{\"first\":1}"))
-                .register(new StubOperation("GetFeed", "{\"second\":2}"));
+                .register(new StubbedOperation("GetFeed", "gql/GetFeed.json"))
+                .register(new StubbedOperation("GetFeed", "gql/GetFeedEmpty.json"));
         assertEquals(
-                List.of("fulfill:{\"second\":2}"),
+                List.of("fulfill:{\"data\":{\"feed\":[]}}"),
                 outcomes(handler.get(), "{\"operationName\":\"GetFeed\"}"),
                 "The operation registered first answered instead of the one registered last"
         );
@@ -121,7 +146,7 @@ class GqlStubsTest {
     @DisplayName("Sends the held request to the backend on release even when the operation had a stub")
     void shouldSendHeldRequestToBackendDespiteStub() {
         AtomicReference<Consumer<Route>> handler = new AtomicReference<>();
-        GqlStubs stubs = new GqlStubs(context(new AtomicReference<>(), handler)).register(new StubOperation("GetFeed", "{\"held\":9}"));
+        GqlStubs stubs = new GqlStubs(context(new AtomicReference<>(), handler)).register(new StubbedOperation("GetFeed", "gql/GetFeed.json"));
         HeldOperation held = stubs.hold("GetFeed");
         List<String> outcomes = new ArrayList<>();
         handler.get().accept(route("{\"operationName\":\"GetFeed\"}", outcomes));

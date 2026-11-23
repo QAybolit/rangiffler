@@ -17,7 +17,7 @@ import io.student.rangiffler.jupiter.extension.PlaywrightOptions;
 import io.student.rangiffler.jupiter.extension.SessionExtension;
 import io.student.rangiffler.jupiter.extension.UserExtension;
 import io.student.rangiffler.network.GqlStubs;
-import io.student.rangiffler.network.StubOperation;
+import io.student.rangiffler.network.StubbedOperation;
 import io.student.rangiffler.ui.page.MyTravelsPage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -366,12 +366,12 @@ class SessionExtensionTest {
     @UiTest
     static class StubbedGuest {
 
-        static final String RESPONSE = "{\"data\":{\"feed\":[43]}}";
+        static final String RESPONSE = "{\"data\":{\"feed\":[41]}}";
 
         @Test
         void body(Page page, @Session(useStubs = true) GuestSession guest, TestReporter reporter) {
             reporter.publishEntry("stubs", String.valueOf(guest.stubs().isPresent()));
-            guest.stubs().orElseThrow().register(new StubOperation("GetFeed", RESPONSE));
+            guest.stubs().orElseThrow().register(new StubbedOperation("GetFeed", "gql/GetFeed.json"));
             reporter.publishEntry("session.answer", ask(guest.page()));
             reporter.publishEntry("main.answer", ask(page));
         }

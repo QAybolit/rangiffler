@@ -23,6 +23,13 @@ final class GqlRequest {
     }
 
     /**
+     * Tells whether the request is the operation of this name; a request without a body is none, so it never counts as one.
+     */
+    static boolean isOperation(Request request, String operationName) {
+        return request.postData() != null && new GqlRequest(request).isOperation(operationName);
+    }
+
+    /**
      * Tells whether the operation has this name.
      */
     public boolean isOperation(String operationName) {

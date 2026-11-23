@@ -28,11 +28,11 @@ public final class HeldOperation implements GqlOperation {
     }
 
     /**
-     * Keeps the request until the release, and sends it to the backend at once when the operation is released already.
+     * Keeps a request of its operation until the release, and sends it to the backend at once when the operation is released already; a request of any other operation goes to the backend untouched.
      */
     @Override
     public void accept(Route route) {
-        if (released.get()) {
+        if (released.get() || !GqlRequest.isOperation(route.request(), name)) {
             route.fallback();
         } else {
             parked.add(route);

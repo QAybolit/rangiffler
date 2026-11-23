@@ -8,7 +8,7 @@ import io.student.rangiffler.jupiter.extension.GqlStubsExtension;
 import io.student.rangiffler.jupiter.extension.PlaywrightOptions;
 import io.student.rangiffler.network.GqlStubs;
 import io.student.rangiffler.network.HeldOperation;
-import io.student.rangiffler.network.StubOperation;
+import io.student.rangiffler.network.StubbedOperation;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -119,7 +119,7 @@ class GqlStubsExtensionTest {
 
         @Test
         void body(Page page, GqlStubs stubs, TestReporter reporter) {
-            stubs.register(new StubOperation("GetFeed", "{\"data\":{\"feed\":[41]}}"));
+            stubs.register(new StubbedOperation("GetFeed", "gql/GetFeed.json"));
             page.navigate(TestConfig.frontUrl());
             reporter.publishEntry("answer", String.valueOf(page.evaluate(
                     """
