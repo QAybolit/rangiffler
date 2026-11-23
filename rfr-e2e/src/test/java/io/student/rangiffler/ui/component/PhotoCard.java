@@ -1,6 +1,7 @@
 package io.student.rangiffler.ui.component;
 
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import io.qameta.allure.Step;
 
@@ -9,9 +10,11 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 public final class PhotoCard {
 
     private final Locator root;
+    private final Locator deleteItem;
 
-    public PhotoCard(Locator root) {
+    public PhotoCard(Page page, Locator root) {
         this.root = root;
+        this.deleteItem = page.getByRole(AriaRole.MENUITEM, new Page.GetByRoleOptions().setName("Delete").setExact(true));
     }
 
     @Step("Click 'like'")
@@ -23,6 +26,14 @@ public final class PhotoCard {
     @Step("Open the photo actions")
     public PhotoCard openActions() {
         button("Photo actions").click();
+        return this;
+    }
+
+    @Step("Delete the photo")
+    public PhotoCard clickDelete() {
+        openActions();
+        deleteItem.click();
+        assertThat(deleteItem).hasCount(0);
         return this;
     }
 

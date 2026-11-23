@@ -7,6 +7,7 @@ public enum Notification {
     INVITATION_DECLINED("Invitation declined"),
     FRIEND_DELETED("Friend deleted"),
     INVITATION_CANCELLED("Invitation cancelled"),
+    PHOTO_DELETED("Post deleted"),
     PROFILE_UPDATED("Your profile is successfully updated"),
     REGISTERED("Congratulations! You've registered!"),
     BAD_CREDENTIALS("Bad credentials");

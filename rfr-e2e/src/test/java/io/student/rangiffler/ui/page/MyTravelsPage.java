@@ -5,6 +5,7 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import io.qameta.allure.Step;
 import io.student.rangiffler.config.TestConfig;
+import io.student.rangiffler.domain.Notification;
 import io.student.rangiffler.ui.component.Header;
 import io.student.rangiffler.ui.component.PhotoCard;
 import io.student.rangiffler.ui.component.Sidebar;
@@ -54,7 +55,7 @@ public final class MyTravelsPage {
     }
 
     public PhotoCard photo(String description) {
-        return new PhotoCard(photos.filter(new Locator.FilterOptions().setHasText(description)));
+        return new PhotoCard(page, photos.filter(new Locator.FilterOptions().setHasText(description)));
     }
 
     @Step("Check that the feed lists exactly the photos {descriptions}")
@@ -80,6 +81,24 @@ public final class MyTravelsPage {
                         description -> () -> assertThat(photos.filter(new Locator.FilterOptions().setHasText(description))).hasCount(0)
                 )
         );
+        return this;
+    }
+
+    @Step("Reload the page")
+    public MyTravelsPage reload() {
+        page.reload();
+        return this;
+    }
+
+    @Step("Check that the feed has {total} photos")
+    public MyTravelsPage shouldHavePhotoCount(int total) {
+        assertThat(photos).hasCount(total);
+        return this;
+    }
+
+    @Step("Check that the notification '{notification}' is shown")
+    public MyTravelsPage shouldHaveNotification(Notification notification) {
+        assertThat(page.getByRole(AriaRole.ALERT).filter(new Locator.FilterOptions().setHasText(notification.text()))).isVisible();
         return this;
     }
 

@@ -15,6 +15,7 @@ One `src/test` source set, package `io.student.rangiffler`:
 | `jupiter/stand` | Waiting for the stand without JUnit: `StandService` with `TcpService` and `HttpService`, `StandReadiness`; `StandReadinessTest`, `TcpServiceTest` and `HttpServiceTest` check them on fake services |
 | `utils` | Stateless static helpers, e.g. `RandomDataUtils` |
 | `domain` | What the application shows, as enums shared by Page Objects and tests: `Notification` (texts of notifications) and `PeopleButton` (buttons of a People row) and `FriendStatus` (the buttons and the Waiting chip a row has for each status) |
+| `network` | `AwaitedGqlOperation`, an action of a test with the GraphQL operation the page must answer after it (`new AwaitedGqlOperation(page, "GetFeed", feed::reload).await()`); the package-private `GqlRequest` reads the operation name and variables of a Playwright request through Jackson 3. `GqlRequestTest` and `AwaitedGqlOperationTest` check them on fakes. Tests may use `AwaitedGqlOperation`, a Page Object in `ui` never does (rule 15 of `rfr-page-objects`) |
 | `ui` | `page` (Page Objects) and `component` (shared page parts) |
 | `test` | `BaseWebTest` and the tests, grouped by feature (`auth`, `profile`, `people`, ...) and `demo`, which shows every place for `@ExtendWith` |
 
