@@ -8,6 +8,7 @@ import io.student.rangiffler.config.TestConfig;
 import io.student.rangiffler.domain.FriendStatus;
 import io.student.rangiffler.domain.Notification;
 import io.student.rangiffler.ui.component.PeopleTable;
+import io.student.rangiffler.ui.component.Snackbar;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
@@ -22,6 +23,7 @@ public final class PeoplePage {
     private final Locator outcomeInvitationsTab;
     private final Locator searchInput;
     private final PeopleTable table;
+    private final Snackbar snackbar;
     private Locator selectedTab;
 
     public PeoplePage(Page page) {
@@ -32,6 +34,7 @@ public final class PeoplePage {
         this.outcomeInvitationsTab = page.getByRole(AriaRole.TAB, new Page.GetByRoleOptions().setName("Outcome invitations"));
         this.searchInput = page.getByPlaceholder("Search people");
         this.table = new PeopleTable(page);
+        this.snackbar = new Snackbar(page);
         this.selectedTab = friendsTab;
     }
 
@@ -124,6 +127,12 @@ public final class PeoplePage {
     @Step("Check that the notification '{notification}' is shown")
     public PeoplePage shouldHaveNotification(Notification notification) {
         assertThat(page.getByRole(AriaRole.ALERT).filter(new Locator.FilterOptions().setHasText(notification.text()))).isVisible();
+        return this;
+    }
+
+    @Step("Check that the notification with the text '{text}' is shown")
+    public PeoplePage shouldHaveNotification(String text) {
+        snackbar.checkThatShown(text);
         return this;
     }
 

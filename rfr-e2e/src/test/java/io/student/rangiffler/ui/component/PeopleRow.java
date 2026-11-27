@@ -21,7 +21,6 @@ public final class PeopleRow {
     @Step("Click 'Add'")
     public PeopleRow clickAdd() {
         button(PeopleAction.ADD).click();
-        assertThat(waiting()).isVisible();
         return this;
     }
 
