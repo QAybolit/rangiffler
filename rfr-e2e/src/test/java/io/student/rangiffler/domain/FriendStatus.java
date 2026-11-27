@@ -10,15 +10,15 @@ import java.util.Set;
  */
 public enum FriendStatus {
 
-    NOT_FRIEND(false, PeopleButton.ADD),
-    FRIEND(false, PeopleButton.REMOVE),
-    INVITATION_SENT(true, PeopleButton.CANCEL),
-    INVITATION_RECEIVED(false, PeopleButton.ACCEPT, PeopleButton.DECLINE);
+    NOT_FRIEND(false, PeopleAction.ADD),
+    FRIEND(false, PeopleAction.REMOVE),
+    INVITATION_SENT(true, PeopleAction.CANCEL),
+    INVITATION_RECEIVED(false, PeopleAction.ACCEPT, PeopleAction.DECLINE);
 
     private final boolean waiting;
-    private final Set<PeopleButton> buttons;
+    private final Set<PeopleAction> buttons;
 
-    FriendStatus(boolean waiting, PeopleButton... buttons) {
+    FriendStatus(boolean waiting, PeopleAction... buttons) {
         this.waiting = waiting;
         this.buttons = EnumSet.copyOf(List.of(buttons));
     }
@@ -26,14 +26,14 @@ public enum FriendStatus {
     /**
      * Returns the buttons a row with this status must have.
      */
-    public Set<PeopleButton> buttons() {
+    public Set<PeopleAction> buttons() {
         return EnumSet.copyOf(buttons);
     }
 
     /**
      * Returns the buttons a row with this status must not have, that is every other button of the table.
      */
-    public Set<PeopleButton> absentButtons() {
+    public Set<PeopleAction> absentButtons() {
         return EnumSet.complementOf(EnumSet.copyOf(buttons));
     }
 
@@ -49,6 +49,6 @@ public enum FriendStatus {
      */
     @Override
     public String toString() {
-        return name() + "[buttons=" + buttons.stream().map(PeopleButton::label).toList() + ", waiting=" + waiting + "]";
+        return name() + "[buttons=" + buttons.stream().map(PeopleAction::label).toList() + ", waiting=" + waiting + "]";
     }
 }

@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 @Epic("Travels")
 @Feature("Photo deletion")
 @UiTest
-class DeletePhotoTest extends BaseWebTest {
+class PhotoDeletionTest extends BaseWebTest {
 
     @Test
     @Disabled("The backend keeps photos in mocks, so a deleted photo comes back after a reload")

@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 @Epic("People")
 @Feature("All People tab")
 @UiTest
-class LoadingPeopleTest extends BasePeopleTest {
+class PeopleLoaderTest extends BasePeopleTest {
 
     @Test
     @DisplayName("All People tab shows the loader while GetPeople is pending and the users once it is released")

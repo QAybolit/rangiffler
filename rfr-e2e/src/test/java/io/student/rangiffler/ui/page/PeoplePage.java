@@ -117,7 +117,7 @@ public final class PeoplePage {
 
     @Step("Check that '{username}' has the status {status}")
     public PeoplePage shouldHaveStatus(String username, FriendStatus status) {
-        table.row(username).shouldHaveStatus(status);
+        table.row(username).checkThatStatus(status);
         return this;
     }
 

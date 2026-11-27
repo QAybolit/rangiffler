@@ -1,6 +1,6 @@
 package io.student.rangiffler.domain;
 
-public enum PeopleButton {
+public enum PeopleAction {
 
     ADD("Add"),
     ACCEPT("Accept"),
@@ -10,7 +10,7 @@ public enum PeopleButton {
 
     private final String label;
 
-    PeopleButton(String label) {
+    PeopleAction(String label) {
         this.label = label;
     }
 
