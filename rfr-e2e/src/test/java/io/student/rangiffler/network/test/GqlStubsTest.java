@@ -18,6 +18,7 @@ import java.util.function.Consumer;
 
 import static io.student.rangiffler.network.test.PlaywrightFakes.Outcome.fallback;
 import static io.student.rangiffler.network.test.PlaywrightFakes.Outcome.fulfilled;
+import static io.student.rangiffler.network.test.PlaywrightFakes.apiResponse;
 import static io.student.rangiffler.network.test.PlaywrightFakes.context;
 import static io.student.rangiffler.network.test.PlaywrightFakes.route;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -72,6 +73,21 @@ class GqlStubsTest {
                 mapper.readTree("{\"errors\":[{\"message\":\"Cannot find \\\"bob\\\"\",\"extensions\":{\"classification\":\"NOT_FOUND\"}}]}"),
                 mapper.readTree(outcomes(handler.get(), "{\"operationName\":\"FriendshipAction\"}").getFirst().body()),
                 "The operation was not answered with the error of the given type and text"
+        );
+    }
+
+    @Test
+    @DisplayName("Answers an operation with its real response patched at the path")
+    void shouldPatchRealResponse() {
+        AtomicReference<Consumer<Route>> handler = new AtomicReference<>();
+        new GqlStubs(context(new AtomicReference<>(), handler)).shouldPatchBody("GetFeed", "$.data.total", 9);
+        List<Outcome> outcomes = new ArrayList<>();
+        handler.get().accept(route("{\"operationName\":\"GetFeed\"}", apiResponse("{\"data\":{\"total\":1}}"), outcomes, options -> {
+        }));
+        assertEquals(
+                List.of(fulfilled("{\"data\":{\"total\":9}}")),
+                outcomes,
+                "The operation was not answered with its real response patched at the path"
         );
     }
 

@@ -44,6 +44,14 @@ public final class GqlStubs implements AutoCloseable {
     }
 
     /**
+     * Answers the operation with its real response in which the value at the JSON path is replaced; the test fails at once when the path finds no value.
+     */
+    @Step("Patch in the response of the operation {operation} the value at {path} with {value}")
+    public GqlStubs shouldPatchBody(String operation, String path, Object value) {
+        return register(new PatchedOperation(operation, path, value));
+    }
+
+    /**
      * Answers the operation with a GraphQL error of the given type and message, the way the backend does it: status 200 and an {@code errors} list the frontend reads the classification from.
      */
     @Step("Stub the operation {operationName} with the error {type}: {text}")
