@@ -112,17 +112,21 @@ class GqlStubsExtensionTest {
     }
 
     @Test
-    @DisplayName("The stubs of a test do not reach the next test, in the main context or in a session")
-    void shouldNotCarryStubsToNextTest() {
+    @DisplayName("A test starts without the stubs of the previous test, in its own context and in a session")
+    void shouldStartTestWithoutStubsOfPreviousTest() {
         EngineExecutionResults results = run(StubsPerTestSample.class);
+        String stub = "200:{\"data\":{\"feed\":[41]}}";
         assertEquals(
-                List.of("false", "false", "true"),
+                List.of(2L, 0L, 0L, List.of(stub, stub), true),
                 List.of(
-                        values(results, "sameMain").getFirst(),
-                        values(results, "sameSession").getFirst(),
-                        String.valueOf(!"200:{\"data\":{\"feed\":[41]}}".equals(values(results, "answer").getFirst()))
+                        results.testEvents().succeeded().count(),
+                        results.testEvents().failed().count(),
+                        results.containerEvents().failed().count(),
+                        List.of(values(results, "main1").getFirst(), values(results, "guest1").getFirst()),
+                        List.of(values(results, "main2").getFirst(), values(results, "guest2").getFirst()).stream()
+                                .allMatch(answer -> answer.matches("\\d{3}:.*") && !answer.equals(stub))
                 ),
-                "The next test got the stubs of the previous one or its operation still answered"
+                "The sample did not run cleanly, the stubs did not answer while registered or a later test still got them"
         );
     }
 

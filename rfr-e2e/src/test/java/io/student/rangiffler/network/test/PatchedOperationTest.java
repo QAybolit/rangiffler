@@ -68,11 +68,51 @@ class PatchedOperationTest {
     void shouldAbortRequestWhenResponseIsNotJson() {
         List<Outcome> outcomes = new ArrayList<>();
         assertThrows(
-                RuntimeException.class,
+                IllegalStateException.class,
                 () -> new PatchedOperation("GetItems", "$.data.items", 1).accept(route(BODY, apiResponse("<html>oops"), outcomes, options -> {
                 }))
         );
         assertEquals(List.of(Outcome.aborted()), outcomes, "The request was left waiting when the response was not JSON");
+    }
+
+    @Test
+    @DisplayName("Aborts the request and passes on the failure when the real response cannot be fetched")
+    void shouldAbortRequestWhenFetchFails() {
+        List<Outcome> outcomes = new ArrayList<>();
+        assertThrows(UnsupportedOperationException.class, () -> new PatchedOperation("GetItems", "$.data.items", 1).accept(route(BODY, outcomes)));
+        assertEquals(List.of(Outcome.aborted()), outcomes, "The request was left waiting when the real response could not be fetched");
+    }
+
+    @Test
+    @DisplayName("Aborts the request when the answer cannot be sent")
+    void shouldAbortRequestWhenFulfillFails() {
+        List<Outcome> outcomes = new ArrayList<>();
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new PatchedOperation("GetItems", "$.data.items[0].total", 1).accept(route(BODY, apiResponse(REAL), outcomes, options -> {
+                    throw new IllegalArgumentException("The answer cannot be sent");
+                }))
+        );
+        assertEquals(
+                List.of("fulfill", "abort"),
+                outcomes.stream().map(Outcome::kind).toList(),
+                "The request was not aborted after the answer failed"
+        );
+    }
+
+    @Test
+    @DisplayName("Keeps the first failure and adds the failure of the abort as suppressed")
+    void shouldKeepFirstFailureWhenAbortFails() {
+        RuntimeException thrown = assertThrows(
+                RuntimeException.class,
+                () -> new PatchedOperation("GetItems", "$.data.items", 1).accept(route(BODY, options -> {
+                }))
+        );
+        assertEquals(
+                List.of(UnsupportedOperationException.class, IllegalStateException.class),
+                List.of(thrown.getClass(), thrown.getSuppressed()[0].getClass()),
+                "The failure of the abort replaced the first failure or was lost"
+        );
     }
 
     @Test
