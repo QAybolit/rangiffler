@@ -87,6 +87,13 @@ public final class ProfilePage {
         return this;
     }
 
+    @Step("Check that profile page is opened")
+    public ProfilePage shouldBeOpened() {
+        assertThat(page).hasURL(URL);
+        assertThat(usernameInput).isVisible();
+        return this;
+    }
+
     @Step("Check that username is '{username}'")
     public ProfilePage shouldHaveUsername(String username) {
         assertThat(usernameInput).hasValue(username);
