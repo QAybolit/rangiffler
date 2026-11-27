@@ -4,14 +4,13 @@ import com.microsoft.playwright.Request;
 import io.student.rangiffler.config.TestConfig;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
+
+import static io.student.rangiffler.network.GqlJson.MAPPER;
 
 /**
  * A request of the frontend to the GraphQL API, seen through the Playwright request: it tells the name and the variables of the operation from the JSON body.
  */
 final class GqlRequest {
-
-    private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
     private final JsonNode body;
 

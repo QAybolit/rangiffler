@@ -1,14 +1,13 @@
 package io.student.rangiffler.network;
 
-import com.microsoft.playwright.Request;
 import com.microsoft.playwright.Route;
 import io.student.rangiffler.config.TestConfig;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Proxy;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static io.student.rangiffler.network.PlaywrightFakes.route;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -57,30 +56,7 @@ class StubbedOperationTest {
 
     private static Route.FulfillOptions answer(StubbedOperation operation) {
         AtomicReference<Route.FulfillOptions> options = new AtomicReference<>();
-        operation.accept((Route) Proxy.newProxyInstance(
-                Route.class.getClassLoader(),
-                new Class<?>[]{Route.class},
-                (proxy, method, args) -> switch (method.getName()) {
-                    case "request" -> request("{\"operationName\":\"" + operation.name() + "\"}");
-                    case "fulfill" -> {
-                        options.set((Route.FulfillOptions) args[0]);
-                        yield null;
-                    }
-                    default -> throw new UnsupportedOperationException(method.getName());
-                }
-        ));
+        operation.accept(route("{\"operationName\":\"" + operation.name() + "\"}", options::set));
         return options.get();
-    }
-
-    private static Request request(String body) {
-        return (Request) Proxy.newProxyInstance(
-                Request.class.getClassLoader(),
-                new Class<?>[]{Request.class},
-                (proxy, method, args) -> switch (method.getName()) {
-                    case "url" -> TestConfig.apiUrl() + "/graphql";
-                    case "postData" -> body;
-                    default -> throw new UnsupportedOperationException(method.getName());
-                }
-        );
     }
 }

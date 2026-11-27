@@ -1,12 +1,10 @@
 package io.student.rangiffler.network;
 
-import com.microsoft.playwright.Request;
 import io.student.rangiffler.config.TestConfig;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Proxy;
-
+import static io.student.rangiffler.network.PlaywrightFakes.request;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -125,18 +123,6 @@ class GqlRequestTest {
                 new Paging(13, 4),
                 new GqlRequest(request(API, "{\"operationName\":\"GetFeed\",\"variables\":{\"page\":13,\"size\":4}}")).variables(Paging.class),
                 "The variables were not converted to the given type"
-        );
-    }
-
-    private static Request request(String url, String body) {
-        return (Request) Proxy.newProxyInstance(
-                Request.class.getClassLoader(),
-                new Class<?>[]{Request.class},
-                (proxy, method, args) -> switch (method.getName()) {
-                    case "url" -> url;
-                    case "postData" -> body;
-                    default -> throw new UnsupportedOperationException(method.getName());
-                }
         );
     }
 

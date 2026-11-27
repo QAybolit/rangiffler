@@ -4,19 +4,18 @@ import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Route;
 import io.qameta.allure.Step;
 import io.student.rangiffler.config.TestConfig;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
+import static io.student.rangiffler.network.GqlJson.MAPPER;
+
 /**
  * The GraphQL operations of the API that a test handles itself in a browser context; the other requests of the context go to the backend as they are.
  */
 public final class GqlStubs implements AutoCloseable {
-
-    private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
     private final Map<String, GqlOperation> operations;
 
