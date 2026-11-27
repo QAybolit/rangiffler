@@ -3,6 +3,7 @@ package io.student.rangiffler.test.travels;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.student.rangiffler.data.TestUser;
+import io.student.rangiffler.domain.MockPhoto;
 import io.student.rangiffler.jupiter.annotation.UiTest;
 import io.student.rangiffler.jupiter.annotation.User;
 import io.student.rangiffler.test.BaseWebTest;
@@ -25,7 +26,7 @@ class MyTravelsFeedTest extends BaseWebTest {
     @Test
     @DisplayName("Photo card shows its country and likes")
     void shouldShowCountryAndLikesOnCard(@User TestUser user) {
-        openFeed(user).photo("Париж!").shouldHaveCountry("France").shouldHaveLikes(2);
+        openFeed(user).photo(MockPhoto.PARIS.description()).shouldHaveCountry(MockPhoto.PARIS.country()).checkThatLikes(MockPhoto.PARIS.likes());
     }
 
     @Test
