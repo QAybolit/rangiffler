@@ -29,14 +29,26 @@ public final class PatchedOperation implements GqlOperation {
     }
 
     /**
-     * Sends the request to the backend and gives the browser the real response with the value at the JSON path replaced, so the status and the headers stay the real ones; when the path finds no value the request is aborted and the test fails at once, because a patch that changes nothing would let the test pass on the real data.
+     * Sends the request to the backend and gives the browser the real response with the value at the JSON path replaced, so the status and the headers stay the real ones; when anything fails, such as a path that finds no value or a body that is not JSON, the request is aborted instead of left waiting and the exception goes on, so the test fails with it in the next call of Playwright instead of passing on the real data.
      */
     @Override
     public void accept(Route route) {
+        try {
+            patch(route);
+        } catch (RuntimeException e) {
+            try {
+                route.abort();
+            } catch (RuntimeException abortFailure) {
+                e.addSuppressed(abortFailure);
+            }
+            throw e;
+        }
+    }
+
+    private void patch(Route route) {
         APIResponse response = route.fetch();
         String body = response.text();
         if (found(body).isEmpty()) {
-            route.abort();
             throw new IllegalStateException("The path " + path + " finds no value in the response of the operation " + operation);
         }
         route.fulfill(new Route.FulfillOptions().setResponse(response).setBody(JsonPath.parse(body).set(path, value).jsonString()));

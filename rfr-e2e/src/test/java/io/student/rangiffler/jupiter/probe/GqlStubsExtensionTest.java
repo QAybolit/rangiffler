@@ -112,13 +112,17 @@ class GqlStubsExtensionTest {
     }
 
     @Test
-    @DisplayName("The stubs of the main context and of a session close without an error")
-    void shouldCloseStubsOfBothContextsWithoutError() {
-        EngineExecutionResults results = run(BothContextsStubsSample.class);
+    @DisplayName("The stubs of a test do not reach the next test, in the main context or in a session")
+    void shouldNotCarryStubsToNextTest() {
+        EngineExecutionResults results = run(StubsPerTestSample.class);
         assertEquals(
-                List.of(1L, 0L, 0L),
-                List.of(results.testEvents().succeeded().count(), results.testEvents().failed().count(), results.containerEvents().failed().count()),
-                "The test did not pass or the stubs of a context failed to close"
+                List.of("false", "false", "true"),
+                List.of(
+                        values(results, "sameMain").getFirst(),
+                        values(results, "sameSession").getFirst(),
+                        String.valueOf(!"200:{\"data\":{\"feed\":[41]}}".equals(values(results, "answer").getFirst()))
+                ),
+                "The next test got the stubs of the previous one or its operation still answered"
         );
     }
 

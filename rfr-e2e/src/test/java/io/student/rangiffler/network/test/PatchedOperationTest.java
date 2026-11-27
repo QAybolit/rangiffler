@@ -64,6 +64,18 @@ class PatchedOperationTest {
     }
 
     @Test
+    @DisplayName("Aborts the request when the response is not JSON")
+    void shouldAbortRequestWhenResponseIsNotJson() {
+        List<Outcome> outcomes = new ArrayList<>();
+        assertThrows(
+                RuntimeException.class,
+                () -> new PatchedOperation("GetItems", "$.data.items", 1).accept(route(BODY, apiResponse("<html>oops"), outcomes, options -> {
+                }))
+        );
+        assertEquals(List.of(Outcome.aborted()), outcomes, "The request was left waiting when the response was not JSON");
+    }
+
+    @Test
     @DisplayName("Fails with the operation and the path when the path finds no value")
     void shouldNameOperationAndPathWhenPathFindsNothing() {
         String message = assertThrows(

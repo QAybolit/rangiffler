@@ -130,7 +130,7 @@ public final class PeoplePage {
         return this;
     }
 
-    @Step("Check that the notification with the text '{text}' is shown")
+    @Step("Check that the notification with the server text '{text}' is shown")
     public PeoplePage shouldHaveNotification(String text) {
         snackbar.checkThatShown(text);
         return this;
