@@ -16,14 +16,16 @@ import org.junit.jupiter.api.Test;
 class LoginTest extends BaseWebTest {
 
     @Test
-    @DisplayName("User can log in")
+    @DisplayName("User can log in and open the profile from the header")
     void shouldLoginWithExistingUser(@User TestUser user) {
         new WelcomePage(page)
                 .open()
                 .clickLogin()
                 .login(user.username(), user.password())
                 .header()
+                .shouldBeVisible()
                 .openProfile()
+                .shouldBeOpened()
                 .shouldHaveUsername(user.username());
     }
 }
