@@ -1,4 +1,4 @@
-package io.student.rangiffler.network;
+package io.student.rangiffler.network.test;
 
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Request;
@@ -13,7 +13,7 @@ import java.util.function.Consumer;
 /**
  * Fake Playwright objects of the network tests, each answering only the calls a test needs and failing on any other; routes compare by identity, because the stubs keep them in lists.
  */
-final class PlaywrightFakes {
+public final class PlaywrightFakes {
 
     private static final String API = TestConfig.apiUrl() + "/graphql";
 
@@ -23,18 +23,18 @@ final class PlaywrightFakes {
     /**
      * What happened to a fake route: it went on to the backend, or it was answered with a body.
      */
-    record Outcome(String kind, String body) {
+    public record Outcome(String kind, String body) {
 
-        static Outcome fallback() {
+        public static Outcome fallback() {
             return new Outcome("fallback", "");
         }
 
-        static Outcome fulfilled(String body) {
+        public static Outcome fulfilled(String body) {
             return new Outcome("fulfill", body);
         }
     }
 
-    static Request request(String url, String body) {
+    public static Request request(String url, String body) {
         return (Request) Proxy.newProxyInstance(
                 Request.class.getClassLoader(),
                 new Class<?>[]{Request.class},
@@ -49,27 +49,27 @@ final class PlaywrightFakes {
     /**
      * A route that never shows its request, for code that does not look at it, and that notes what happened to it.
      */
-    static Route route(List<Outcome> outcomes) {
+    public static Route route(List<Outcome> outcomes) {
         return route(null, () -> outcomes.add(Outcome.fallback()), options -> outcomes.add(Outcome.fulfilled(options.body)));
     }
 
     /**
      * A route whose request is a POST to the GraphQL endpoint of the API with this body, that notes what happened to it.
      */
-    static Route route(String body, List<Outcome> outcomes) {
+    public static Route route(String body, List<Outcome> outcomes) {
         return route(request(API, body), () -> outcomes.add(Outcome.fallback()), options -> outcomes.add(Outcome.fulfilled(options.body)));
     }
 
     /**
      * A route whose request is a POST to the GraphQL endpoint of the API with this body, that hands the answer to the action and fails when the request goes on to the backend.
      */
-    static Route route(String body, Consumer<Route.FulfillOptions> onFulfill) {
+    public static Route route(String body, Consumer<Route.FulfillOptions> onFulfill) {
         return route(request(API, body), () -> {
             throw new IllegalStateException("The request went to the backend instead of being answered");
         }, onFulfill);
     }
 
-    static BrowserContext context(AtomicReference<Object> url, AtomicReference<Consumer<Route>> handler) {
+    public static BrowserContext context(AtomicReference<Object> url, AtomicReference<Consumer<Route>> handler) {
         return (BrowserContext) Proxy.newProxyInstance(
                 BrowserContext.class.getClassLoader(),
                 new Class<?>[]{BrowserContext.class},
@@ -86,7 +86,7 @@ final class PlaywrightFakes {
         );
     }
 
-    static BrowserContext context() {
+    public static BrowserContext context() {
         return context(new AtomicReference<>(), new AtomicReference<>());
     }
 

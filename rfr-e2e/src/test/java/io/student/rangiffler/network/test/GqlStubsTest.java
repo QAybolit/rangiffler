@@ -1,21 +1,25 @@
-package io.student.rangiffler.network;
+package io.student.rangiffler.network.test;
 
 import com.microsoft.playwright.Route;
 import io.student.rangiffler.config.TestConfig;
-import io.student.rangiffler.network.PlaywrightFakes.Outcome;
+import io.student.rangiffler.network.GqlErrorType;
+import io.student.rangiffler.network.GqlStubs;
+import io.student.rangiffler.network.HeldOperation;
+import io.student.rangiffler.network.StubbedOperation;
+import io.student.rangiffler.network.test.PlaywrightFakes.Outcome;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
-import static io.student.rangiffler.network.GqlJson.MAPPER;
-import static io.student.rangiffler.network.PlaywrightFakes.Outcome.fallback;
-import static io.student.rangiffler.network.PlaywrightFakes.Outcome.fulfilled;
-import static io.student.rangiffler.network.PlaywrightFakes.context;
-import static io.student.rangiffler.network.PlaywrightFakes.route;
+import static io.student.rangiffler.network.test.PlaywrightFakes.Outcome.fallback;
+import static io.student.rangiffler.network.test.PlaywrightFakes.Outcome.fulfilled;
+import static io.student.rangiffler.network.test.PlaywrightFakes.context;
+import static io.student.rangiffler.network.test.PlaywrightFakes.route;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
@@ -63,9 +67,10 @@ class GqlStubsTest {
     void shouldAnswerWithError() {
         AtomicReference<Consumer<Route>> handler = new AtomicReference<>();
         new GqlStubs(context(new AtomicReference<>(), handler)).error("FriendshipAction", GqlErrorType.NOT_FOUND, "Cannot find \"bob\"");
+        JsonMapper mapper = JsonMapper.builder().build();
         assertEquals(
-                MAPPER.readTree("{\"errors\":[{\"message\":\"Cannot find \\\"bob\\\"\",\"extensions\":{\"classification\":\"NOT_FOUND\"}}]}"),
-                MAPPER.readTree(outcomes(handler.get(), "{\"operationName\":\"FriendshipAction\"}").getFirst().body()),
+                mapper.readTree("{\"errors\":[{\"message\":\"Cannot find \\\"bob\\\"\",\"extensions\":{\"classification\":\"NOT_FOUND\"}}]}"),
+                mapper.readTree(outcomes(handler.get(), "{\"operationName\":\"FriendshipAction\"}").getFirst().body()),
                 "The operation was not answered with the error of the given type and text"
         );
     }

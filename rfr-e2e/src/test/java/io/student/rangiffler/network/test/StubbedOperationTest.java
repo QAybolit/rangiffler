@@ -1,13 +1,14 @@
-package io.student.rangiffler.network;
+package io.student.rangiffler.network.test;
 
 import com.microsoft.playwright.Route;
 import io.student.rangiffler.config.TestConfig;
+import io.student.rangiffler.network.StubbedOperation;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.atomic.AtomicReference;
 
-import static io.student.rangiffler.network.PlaywrightFakes.route;
+import static io.student.rangiffler.network.test.PlaywrightFakes.route;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 

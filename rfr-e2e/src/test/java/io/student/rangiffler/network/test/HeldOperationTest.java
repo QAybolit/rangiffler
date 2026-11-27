@@ -1,7 +1,9 @@
-package io.student.rangiffler.network;
+package io.student.rangiffler.network.test;
 
 import com.microsoft.playwright.Route;
-import io.student.rangiffler.network.PlaywrightFakes.Outcome;
+import io.student.rangiffler.network.GqlStubs;
+import io.student.rangiffler.network.HeldOperation;
+import io.student.rangiffler.network.test.PlaywrightFakes.Outcome;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -14,8 +16,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
-import static io.student.rangiffler.network.PlaywrightFakes.context;
-import static io.student.rangiffler.network.PlaywrightFakes.route;
+import static io.student.rangiffler.network.test.PlaywrightFakes.context;
+import static io.student.rangiffler.network.test.PlaywrightFakes.route;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**

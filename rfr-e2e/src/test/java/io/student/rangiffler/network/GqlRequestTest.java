@@ -4,7 +4,7 @@ import io.student.rangiffler.config.TestConfig;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import static io.student.rangiffler.network.PlaywrightFakes.request;
+import static io.student.rangiffler.network.test.PlaywrightFakes.request;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 

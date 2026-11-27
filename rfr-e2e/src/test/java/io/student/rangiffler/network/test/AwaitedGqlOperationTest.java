@@ -1,9 +1,10 @@
-package io.student.rangiffler.network;
+package io.student.rangiffler.network.test;
 
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Request;
 import com.microsoft.playwright.Response;
 import io.student.rangiffler.config.TestConfig;
+import io.student.rangiffler.network.AwaitedGqlOperation;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
