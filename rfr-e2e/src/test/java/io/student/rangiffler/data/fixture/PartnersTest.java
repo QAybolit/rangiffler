@@ -17,6 +17,28 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class PartnersTest {
 
     @Test
+    @DisplayName("Closes the partners from the last to the first and the origin at the end when none fails")
+    void shouldCloseAllFixturesInReverseOrderWhenNoneFails() {
+        List<String> closed = new ArrayList<>();
+        new Partners(
+                new Recording("origin", closed, () -> {
+                }),
+                List.of(
+                        new Recording("first", closed, () -> {
+                        }),
+                        new Recording("second", closed, () -> {
+                        })
+                )
+        ).close();
+
+        assertEquals(
+                List.of("second", "first", "origin"),
+                closed,
+                "The fixtures were not closed from the last partner to the origin when none failed"
+        );
+    }
+
+    @Test
     @DisplayName("Fixtures before and after a failing one are still closed when it throws an Error")
     void shouldCloseRemainingFixturesWhenOneThrowsError() {
         List<String> closed = new ArrayList<>();
