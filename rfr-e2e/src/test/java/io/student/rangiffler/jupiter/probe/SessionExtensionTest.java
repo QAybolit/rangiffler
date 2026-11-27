@@ -297,7 +297,7 @@ class SessionExtensionTest {
     @DisplayName("A test that asks for GqlStubs twice fails with a parameter resolution error")
     void shouldFailOnTwoStubsParameters() {
         assertEquals(
-                List.of(ParameterResolutionException.class, "GqlStubs may be asked only once, the stubs of an additional session are in the session"),
+                List.of(ParameterResolutionException.class, "GqlStubs may be asked only once, the stubs of an additional session come from @Session(useStubs = true) in stubs() of the session"),
                 failure(run(TwoStubs.class)),
                 "Two GqlStubs parameters did not fail with the expected error"
         );

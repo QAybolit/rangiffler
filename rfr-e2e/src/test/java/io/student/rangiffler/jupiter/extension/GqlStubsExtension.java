@@ -33,7 +33,7 @@ public final class GqlStubsExtension implements ParameterResolver {
             throw new ParameterResolutionException("GqlStubs is available only in a test method or a @BeforeEach method");
         }
         if (Arrays.stream(parameterContext.getDeclaringExecutable().getParameters()).filter(parameter -> parameter.getType().equals(GqlStubs.class)).count() > 1) {
-            throw new ParameterResolutionException("GqlStubs may be asked only once, the stubs of an additional session are in the session");
+            throw new ParameterResolutionException("GqlStubs may be asked only once, the stubs of an additional session come from @Session(useStubs = true) in stubs() of the session");
         }
         return extensionContext.getStore(NAMESPACE).computeIfAbsent(
                 GqlStubs.class,

@@ -29,6 +29,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.platform.engine.discovery.DiscoverySelectors.selectClass;
 
 /**
@@ -80,6 +81,47 @@ class GqlStubsExtensionTest {
         );
     }
 
+    @Test
+    @DisplayName("Two GqlStubs parameters of one test fail with a parameter resolution error")
+    void shouldFailOnTwoMainStubsParameters() {
+        assertEquals(
+                ParameterResolutionException.class,
+                failure(run(TwoMainStubsSample.class)).getClass(),
+                "Two GqlStubs parameters did not fail with a parameter resolution error"
+        );
+    }
+
+    @Test
+    @DisplayName("The error of two GqlStubs parameters points to @Session(useStubs = true)")
+    void shouldPointToSessionStubsOnTwoMainStubsParameters() {
+        assertTrue(
+                failure(run(TwoMainStubsSample.class)).getMessage().contains("@Session(useStubs = true)"),
+                "The error of two GqlStubs parameters did not tell where the stubs of a session come from"
+        );
+    }
+
+    @Test
+    @DisplayName("Only a session that asks for stubs gets them")
+    void shouldGiveStubsOnlyToSessionThatAsked() {
+        EngineExecutionResults results = run(SessionStubsFollowSample.class);
+        assertEquals(
+                List.of("false", "true"),
+                List.of(values(results, "plain").getFirst(), values(results, "stubbed").getFirst()),
+                "A session got stubs it did not ask for or did not get the stubs it asked for"
+        );
+    }
+
+    @Test
+    @DisplayName("The stubs of the main context and of a session close without an error")
+    void shouldCloseStubsOfBothContextsWithoutError() {
+        EngineExecutionResults results = run(BothContextsStubsSample.class);
+        assertEquals(
+                List.of(1L, 0L, 0L),
+                List.of(results.testEvents().succeeded().count(), results.testEvents().failed().count(), results.containerEvents().failed().count()),
+                "The test did not pass or the stubs of a context failed to close"
+        );
+    }
+
     private static EngineExecutionResults run(Class<?> sample) {
         ExecutorService thread = Executors.newSingleThreadExecutor();
         try {
@@ -92,6 +134,13 @@ class GqlStubsExtensionTest {
         } finally {
             thread.shutdownNow();
         }
+    }
+
+    private static Throwable failure(EngineExecutionResults results) {
+        return results.testEvents().failed().stream()
+                .map(event -> event.getRequiredPayload(TestExecutionResult.class).getThrowable().orElseThrow())
+                .findFirst()
+                .orElseThrow();
     }
 
     private static List<Object> containerFailure(EngineExecutionResults results) {
