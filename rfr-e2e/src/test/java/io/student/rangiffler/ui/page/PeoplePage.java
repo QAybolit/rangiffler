@@ -5,7 +5,12 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import io.qameta.allure.Step;
 import io.student.rangiffler.config.TestConfig;
+import io.student.rangiffler.domain.FriendStatus;
+import io.student.rangiffler.domain.Notification;
 import io.student.rangiffler.ui.component.PeopleTable;
+import io.student.rangiffler.ui.component.Snackbar;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
 public final class PeoplePage {
 
@@ -18,6 +23,8 @@ public final class PeoplePage {
     private final Locator outcomeInvitationsTab;
     private final Locator searchInput;
     private final PeopleTable table;
+    private final Snackbar snackbar;
+    private Locator selectedTab;
 
     public PeoplePage(Page page) {
         this.page = page;
@@ -27,29 +34,38 @@ public final class PeoplePage {
         this.outcomeInvitationsTab = page.getByRole(AriaRole.TAB, new Page.GetByRoleOptions().setName("Outcome invitations"));
         this.searchInput = page.getByPlaceholder("Search people");
         this.table = new PeopleTable(page);
+        this.snackbar = new Snackbar(page);
+        this.selectedTab = friendsTab;
+    }
+
+    @Step("Open people page")
+    public PeoplePage open() {
+        page.navigate(URL);
+        selectedTab = friendsTab;
+        return this;
     }
 
     @Step("Open 'Friends' tab")
     public PeoplePage openFriends() {
-        open(friendsTab, "GetFriends");
+        select(friendsTab);
         return this;
     }
 
     @Step("Open 'All People' tab")
     public PeoplePage openAllPeople() {
-        open(allPeopleTab, "GetPeople");
+        select(allPeopleTab);
         return this;
     }
 
     @Step("Open 'Income invitations' tab")
     public PeoplePage openIncomeInvitations() {
-        open(incomeInvitationsTab, "GetInvitations");
+        select(incomeInvitationsTab);
         return this;
     }
 
     @Step("Open 'Outcome invitations' tab")
     public PeoplePage openOutcomeInvitations() {
-        open(outcomeInvitationsTab, "GetOutcomeInvitations");
+        select(outcomeInvitationsTab);
         return this;
     }
 
@@ -60,9 +76,33 @@ public final class PeoplePage {
         return this;
     }
 
-    @Step("Click 'Add' for '{username}' and wait for FriendshipAction mutation")
+    @Step("Click 'Add' for '{username}'")
     public PeoplePage clickAdd(String username) {
         table.row(username).clickAdd();
+        return this;
+    }
+
+    @Step("Click 'Accept' for '{username}'")
+    public PeoplePage clickAccept(String username) {
+        table.row(username).clickAccept();
+        return this;
+    }
+
+    @Step("Click 'Decline' for '{username}'")
+    public PeoplePage clickDecline(String username) {
+        table.row(username).clickDecline();
+        return this;
+    }
+
+    @Step("Click 'Cancel' for '{username}'")
+    public PeoplePage clickCancel(String username) {
+        table.row(username).clickCancel();
+        return this;
+    }
+
+    @Step("Click 'Remove' for '{username}'")
+    public PeoplePage clickRemove(String username) {
+        table.row(username).clickRemove();
         return this;
     }
 
@@ -78,15 +118,40 @@ public final class PeoplePage {
         return this;
     }
 
-    @Step("Check that '{username}' has the buttons {buttons}")
-    public PeoplePage shouldHaveButtons(String username, String... buttons) {
-        table.row(username).shouldHaveButtons(buttons);
+    @Step("Check that '{username}' has the status {status}")
+    public PeoplePage shouldHaveStatus(String username, FriendStatus status) {
+        table.row(username).checkThatStatus(status);
         return this;
     }
 
-    @Step("Check that the invitation for '{username}' is waiting")
-    public PeoplePage shouldHaveInvitationSent(String username) {
-        table.row(username).shouldHaveInvitationSent();
+    @Step("Check that the notification '{notification}' is shown")
+    public PeoplePage shouldHaveNotification(Notification notification) {
+        assertThat(page.getByRole(AriaRole.ALERT).filter(new Locator.FilterOptions().setHasText(notification.text()))).isVisible();
+        return this;
+    }
+
+    @Step("Check that the notification with the server text '{text}' is shown")
+    public PeoplePage shouldHaveNotification(String text) {
+        snackbar.checkThatShown(text);
+        return this;
+    }
+
+    @Step("Reload the page and open the same tab again")
+    public PeoplePage reload() {
+        page.reload();
+        select(selectedTab);
+        return this;
+    }
+
+    @Step("Check that the table is loading")
+    public PeoplePage shouldBeLoading() {
+        table.shouldBeLoading();
+        return this;
+    }
+
+    @Step("Check that the table has finished loading")
+    public PeoplePage shouldNotBeLoading() {
+        table.shouldNotBeLoading();
         return this;
     }
 
@@ -96,18 +161,9 @@ public final class PeoplePage {
         return this;
     }
 
-    private void open(Locator tab, String operation) {
-        if (!"true".equals(tab.getAttribute("aria-selected"))) {
-            waitForOperation(operation, () -> tab.click());
-        }
-    }
-
-    private void waitForOperation(String operation, Runnable action) {
-        page.waitForResponse(
-                response -> response.url().endsWith("/graphql")
-                        && response.request().postData() != null
-                        && response.request().postData().contains(operation),
-                action
-        );
+    private void select(Locator tab) {
+        tab.click();
+        assertThat(tab).hasAttribute("aria-selected", "true");
+        selectedTab = tab;
     }
 }

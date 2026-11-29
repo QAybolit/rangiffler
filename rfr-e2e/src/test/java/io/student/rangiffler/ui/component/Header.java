@@ -5,8 +5,10 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import io.qameta.allure.Step;
 import io.student.rangiffler.ui.page.ProfilePage;
+import io.student.rangiffler.ui.page.WelcomePage;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
 
 public final class Header {
 
@@ -26,10 +28,19 @@ public final class Header {
         return new ProfilePage(page);
     }
 
+    @Step("Click 'Logout'")
+    public WelcomePage clickLogout() {
+        logoutButton.click();
+        return new WelcomePage(page);
+    }
+
     @Step("Check that header is visible")
     public Header shouldBeVisible() {
-        assertThat(profileLink).isVisible();
-        assertThat(logoutButton).isVisible();
+        assertAll(
+                "The header does not show the profile link and the logout button",
+                () -> assertThat(profileLink).isVisible(),
+                () -> assertThat(logoutButton).isVisible()
+        );
         return this;
     }
 }

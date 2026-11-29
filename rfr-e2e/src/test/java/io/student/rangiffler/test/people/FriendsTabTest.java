@@ -3,6 +3,7 @@ package io.student.rangiffler.test.people;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.student.rangiffler.data.TestUser;
+import io.student.rangiffler.domain.FriendStatus;
 import io.student.rangiffler.jupiter.annotation.UiTest;
 import io.student.rangiffler.jupiter.annotation.User;
 import org.junit.jupiter.api.DisplayName;
@@ -27,7 +28,7 @@ class FriendsTabTest extends BasePeopleTest {
     void shouldOfferRemoveForFriend(@User(friends = 1, incomeInvitations = 1) TestUser user) {
         openPeople(user)
                 .openFriends()
-                .shouldHaveButtons(user.friends().getFirst().username(), "Remove");
+                .shouldHaveStatus(user.friends().getFirst().username(), FriendStatus.FRIEND);
     }
 
     @Test
@@ -35,6 +36,9 @@ class FriendsTabTest extends BasePeopleTest {
     void shouldBeEmptyWithoutFriends(@User(incomeInvitations = 1) TestUser user) {
         openPeople(user)
                 .openFriends()
-                .shouldBeEmpty();
+                .reload()
+                .shouldBeEmpty()
+                .openIncomeInvitations()
+                .shouldHaveUsers(user.incomeInvitations().getFirst().username());
     }
 }

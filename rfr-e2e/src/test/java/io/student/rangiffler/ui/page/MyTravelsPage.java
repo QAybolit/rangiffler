@@ -5,13 +5,18 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import io.qameta.allure.Step;
 import io.student.rangiffler.config.TestConfig;
+import io.student.rangiffler.domain.Notification;
 import io.student.rangiffler.ui.component.Header;
 import io.student.rangiffler.ui.component.PhotoCard;
 import io.student.rangiffler.ui.component.Sidebar;
 
+import org.junit.jupiter.api.function.Executable;
+
+import java.util.Arrays;
 import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
 
 public final class MyTravelsPage {
 
@@ -35,6 +40,12 @@ public final class MyTravelsPage {
         this.countryList = page.getByRole(AriaRole.TOOLTIP);
     }
 
+    @Step("Open my travels page")
+    public MyTravelsPage open() {
+        page.navigate(URL);
+        return this;
+    }
+
     public Sidebar sidebar() {
         return sidebar;
     }
@@ -44,45 +55,66 @@ public final class MyTravelsPage {
     }
 
     public PhotoCard photo(String description) {
-        return new PhotoCard(photos.filter(new Locator.FilterOptions().setHasText(description)));
+        return new PhotoCard(page, photos.filter(new Locator.FilterOptions().setHasText(description)));
     }
 
     @Step("Check that the feed lists exactly the photos {descriptions}")
     public MyTravelsPage shouldHavePhotos(String... descriptions) {
-        assertThat(photos).hasCount(descriptions.length);
-        for (String description : descriptions) {
-            assertThat(photos.filter(new Locator.FilterOptions().setHasText(description))).hasCount(1);
-        }
+        assertAll(
+                "The feed does not list exactly the photos " + Arrays.toString(descriptions),
+                () -> assertThat(photos).hasCount(descriptions.length),
+                () -> assertAll(
+                        "The feed lacks the card of one of the photos " + Arrays.toString(descriptions),
+                        Arrays.stream(descriptions).<Executable>map(
+                                description -> () -> assertThat(photos.filter(new Locator.FilterOptions().setHasText(description))).hasCount(1)
+                        )
+                )
+        );
         return this;
     }
 
     @Step("Check that the feed does not list the photos {descriptions}")
     public MyTravelsPage shouldNotHavePhotos(String... descriptions) {
-        for (String description : descriptions) {
-            assertThat(photos.filter(new Locator.FilterOptions().setHasText(description))).hasCount(0);
-        }
+        assertAll(
+                "The feed lists a photo that must be absent: " + Arrays.toString(descriptions),
+                Arrays.stream(descriptions).<Executable>map(
+                        description -> () -> assertThat(photos.filter(new Locator.FilterOptions().setHasText(description))).hasCount(0)
+                )
+        );
         return this;
     }
 
-    @Step("Show the travels with friends and wait for GetFeed query")
+    @Step("Reload the page")
+    public MyTravelsPage reload() {
+        page.reload();
+        return this;
+    }
+
+    @Step("Check that the feed has {total} photos")
+    public MyTravelsPage shouldHavePhotoCount(int total) {
+        assertThat(photos).hasCount(total);
+        return this;
+    }
+
+    @Step("Check that the notification '{notification}' is shown")
+    public MyTravelsPage shouldHaveNotification(Notification notification) {
+        assertThat(page.getByRole(AriaRole.ALERT).filter(new Locator.FilterOptions().setHasText(notification.text()))).isVisible();
+        return this;
+    }
+
+    @Step("Show the travels with friends")
     public MyTravelsPage showWithFriends() {
-        page.waitForResponse(
-                response -> response.url().endsWith("/graphql")
-                        && response.request().postData() != null
-                        && response.request().postData().contains("GetFeed"),
-                () -> page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("With friends").setExact(true)).click()
-        );
+        Locator button = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("With friends").setExact(true));
+        button.click();
+        assertThat(button).hasAttribute("aria-pressed", "true");
         return this;
     }
 
-    @Step("Show only my travels and wait for GetFeed query")
+    @Step("Show only my travels")
     public MyTravelsPage showOnlyMyTravels() {
-        page.waitForResponse(
-                response -> response.url().endsWith("/graphql")
-                        && response.request().postData() != null
-                        && response.request().postData().contains("GetFeed"),
-                () -> page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Only my travels").setExact(true)).click()
-        );
+        Locator button = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Only my travels").setExact(true));
+        button.click();
+        assertThat(button).hasAttribute("aria-pressed", "true");
         return this;
     }
 
