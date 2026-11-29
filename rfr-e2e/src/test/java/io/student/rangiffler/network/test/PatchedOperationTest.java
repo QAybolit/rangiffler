@@ -149,6 +149,18 @@ class PatchedOperationTest {
         );
     }
 
+    @Test
+    @DisplayName("Leaves the abort of the request to GqlStubs, so it does not touch the route when it fails")
+    void shouldNotTouchRouteWhenItFails() {
+        List<Outcome> outcomes = new ArrayList<>();
+        assertThrows(
+                IllegalStateException.class,
+                () -> new PatchedOperation("GetItems", "$.data.nothing", 1).accept(route(BODY, apiResponse(REAL), outcomes, options -> {
+                }))
+        );
+        assertEquals(List.of(), outcomes, "The operation answered or aborted the request itself instead of leaving it to GqlStubs");
+    }
+
     private static IllegalStateException failure(String path, String response) {
         return assertThrows(
                 IllegalStateException.class,

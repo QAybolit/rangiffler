@@ -284,6 +284,35 @@ class GqlStubsTest {
     }
 
     @Test
+    @DisplayName("Aborts the request once when a patched operation cannot fetch the real response")
+    void shouldAbortRequestOnceWhenPatchedFetchFails() {
+        AtomicReference<Consumer<Route>> handler = new AtomicReference<>();
+        new GqlStubs(context(new AtomicReference<>(), handler)).shouldPatchBody("GetFeed", "$.data.total", 9);
+        List<Outcome> outcomes = new ArrayList<>();
+        assertThrows(IllegalStateException.class, () -> handler.get().accept(route("{\"operationName\":\"GetFeed\"}", outcomes)));
+        assertEquals(List.of(aborted()), outcomes, "The request of a patched operation was not aborted exactly once when the fetch failed");
+    }
+
+    @Test
+    @DisplayName("Aborts the request after the answer of a patched operation failed")
+    void shouldAbortRequestWhenPatchedAnswerFails() {
+        AtomicReference<Consumer<Route>> handler = new AtomicReference<>();
+        new GqlStubs(context(new AtomicReference<>(), handler)).shouldPatchBody("GetFeed", "$.data.total", 9);
+        List<Outcome> outcomes = new ArrayList<>();
+        assertThrows(
+                IllegalStateException.class,
+                () -> handler.get().accept(route("{\"operationName\":\"GetFeed\"}", apiResponse("{\"data\":{\"total\":1}}"), outcomes, options -> {
+                    throw new IllegalArgumentException("The answer cannot be sent");
+                }))
+        );
+        assertEquals(
+                List.of("fulfill", "abort"),
+                outcomes.stream().map(Outcome::kind).toList(),
+                "The request of a patched operation was not aborted exactly once after its answer failed"
+        );
+    }
+
+    @Test
     @DisplayName("Keeps the failure of the operation and adds the failure of the abort as suppressed")
     void shouldKeepFailureOfOperationWhenAbortFails() {
         AtomicReference<Consumer<Route>> handler = new AtomicReference<>();

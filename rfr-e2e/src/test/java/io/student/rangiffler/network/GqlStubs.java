@@ -44,7 +44,7 @@ public final class GqlStubs implements AutoCloseable {
     }
 
     /**
-     * Answers the operation with its real response in which the value at the JSON path is replaced; when the path finds no value the request is aborted and the test fails with the reason in its next call of Playwright.
+     * Answers the operation with its real response in which the value at the JSON path is replaced; when that is impossible, because the path finds no value, the response is empty or not JSON or the request cannot be fetched, the failure names the operation, the path and the reason, and the request is aborted instead of left waiting.
      */
     @Step("Patch in the response of the operation {operation} the value at {path} with {value}")
     public GqlStubs shouldPatchBody(String operation, String path, Object value) {
