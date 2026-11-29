@@ -19,6 +19,8 @@ class GqlStubsIsolationTest extends BasePeopleTest {
 
     private static final String STUB_FRIEND = "gql_stub_friend";
     private static final String STUB_RESPONSE = "gql/get-friends-with-stub-friend.json";
+    private static final String SECOND_STUB_FRIEND = "gql_second_stub_friend";
+    private static final String SECOND_STUB_RESPONSE = "gql/get-friends-with-second-stub-friend.json";
 
     @Test
     @DisplayName("A stub of a session shows its friend only in that session")
@@ -46,5 +48,20 @@ class GqlStubsIsolationTest extends BasePeopleTest {
                 .openPeople()
                 .openFriends()
                 .shouldHaveUsers(bob.user().friends().getFirst().username());
+    }
+
+    @Test
+    @DisplayName("Each context shows only the friend of its own stub when both stub the same operation")
+    void eachContextShowsOwnStub(GqlStubs stubs, @User(friends = 1) TestUser alice, @Session(useStubs = true) @User(friends = 1) UserSession bob) {
+        stubs.shouldReturnBody("GetFriends", STUB_RESPONSE);
+        bob.stubs().orElseThrow().shouldReturnBody("GetFriends", SECOND_STUB_RESPONSE);
+        openPeople(alice)
+                .openFriends()
+                .shouldHaveUsers(STUB_FRIEND);
+        new MyTravelsPage(bob.page())
+                .sidebar()
+                .openPeople()
+                .openFriends()
+                .shouldHaveUsers(SECOND_STUB_FRIEND);
     }
 }
