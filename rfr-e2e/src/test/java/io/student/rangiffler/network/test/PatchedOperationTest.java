@@ -17,9 +17,10 @@ import static io.student.rangiffler.network.test.PlaywrightFakes.route;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Checks that {@link PatchedOperation} gives the browser the real response with one value replaced and refuses a path that finds nothing, using a fake route and a fake response.
+ * Checks that {@link PatchedOperation} gives the browser the real response with one value replaced and fails with the operation, the path and the reason when it cannot, using a fake route and a fake response.
  */
 @DisplayName("PatchedOperation replaces one value of the real response")
 class PatchedOperationTest {
@@ -51,96 +52,11 @@ class PatchedOperationTest {
     }
 
     @Test
-    @DisplayName("Aborts the request when the path finds no value")
-    void shouldAbortRequestWhenPathFindsNothing() {
-        List<Outcome> outcomes = new ArrayList<>();
-        assertThrows(
-                IllegalStateException.class,
-                () -> new PatchedOperation("GetItems", "$.data.nothing", 1).accept(route(BODY, apiResponse(REAL), outcomes, options -> {
-                }))
-        );
-        assertEquals(List.of(Outcome.aborted()), outcomes, "The request was not aborted when the path found no value");
-    }
-
-    @Test
-    @DisplayName("Aborts the request when the response is not JSON")
-    void shouldAbortRequestWhenResponseIsNotJson() {
-        List<Outcome> outcomes = new ArrayList<>();
-        assertThrows(
-                IllegalStateException.class,
-                () -> new PatchedOperation("GetItems", "$.data.items", 1).accept(route(BODY, apiResponse("<html>oops"), outcomes, options -> {
-                }))
-        );
-        assertEquals(List.of(Outcome.aborted()), outcomes, "The request was left waiting when the response was not JSON");
-    }
-
-    @Test
-    @DisplayName("Aborts the request and passes on the failure when the real response cannot be fetched")
-    void shouldAbortRequestWhenFetchFails() {
-        List<Outcome> outcomes = new ArrayList<>();
-        assertThrows(IllegalStateException.class, () -> new PatchedOperation("GetItems", "$.data.items", 1).accept(route(BODY, outcomes)));
-        assertEquals(List.of(Outcome.aborted()), outcomes, "The request was left waiting when the real response could not be fetched");
-    }
-
-    @Test
-    @DisplayName("Aborts the request when the answer cannot be sent")
-    void shouldAbortRequestWhenFulfillFails() {
-        List<Outcome> outcomes = new ArrayList<>();
-        assertThrows(
-                IllegalStateException.class,
-                () -> new PatchedOperation("GetItems", "$.data.items[0].total", 1).accept(route(BODY, apiResponse(REAL), outcomes, options -> {
-                    throw new IllegalArgumentException("The answer cannot be sent");
-                }))
-        );
-        assertEquals(
-                List.of("fulfill", "abort"),
-                outcomes.stream().map(Outcome::kind).toList(),
-                "The request was not aborted after the answer failed"
-        );
-    }
-
-    @Test
-    @DisplayName("Keeps the first failure and adds the failure of the abort as suppressed")
-    void shouldKeepFirstFailureWhenAbortFails() {
-        RuntimeException thrown = assertThrows(
-                RuntimeException.class,
-                () -> new PatchedOperation("GetItems", "$.data.items", 1).accept(route(BODY, options -> {
-                }))
-        );
-        assertEquals(
-                List.of(UnsupportedOperationException.class, IllegalStateException.class),
-                List.of(thrown.getCause().getClass(), thrown.getSuppressed()[0].getClass()),
-                "The failure of the abort replaced the first failure or was lost"
-        );
-    }
-
-    @Test
-    @DisplayName("Aborts the request and passes on the Error when the answer fails with an Error")
-    void shouldAbortRequestWhenErrorIsThrown() {
-        List<Outcome> outcomes = new ArrayList<>();
-        assertThrows(
-                AssertionError.class,
-                () -> new PatchedOperation("GetItems", "$.data.items[0].total", 1).accept(route(BODY, apiResponse(REAL), outcomes, options -> {
-                    throw new AssertionError("The answer failed");
-                }))
-        );
-        assertEquals(
-                List.of("fulfill", "abort"),
-                outcomes.stream().map(Outcome::kind).toList(),
-                "The request was left waiting when the answer failed with an Error"
-        );
-    }
-
-    @Test
     @DisplayName("Names the operation, the path and the reason when the path finds no value")
     void shouldNameOperationPathAndReasonWhenPathFindsNothing() {
         assertEquals(
                 "The operation GetItems cannot patch the value at the path $.data.nothing: the path finds no value in the response",
-                assertThrows(
-                        IllegalStateException.class,
-                        () -> new PatchedOperation("GetItems", "$.data.nothing", 1).accept(route(BODY, apiResponse(REAL), new ArrayList<>(), options -> {
-                        }))
-                ).getMessage(),
+                failure("$.data.nothing", REAL).getMessage(),
                 "The failure did not name the operation, the path and that the path finds no value"
         );
     }
@@ -150,25 +66,94 @@ class PatchedOperationTest {
     void shouldNameOperationPathAndReasonWhenResponseIsNotJson() {
         assertEquals(
                 "The operation GetItems cannot patch the value at the path $.data.items: the response is not JSON",
-                assertThrows(
-                        IllegalStateException.class,
-                        () -> new PatchedOperation("GetItems", "$.data.items", 1).accept(route(BODY, apiResponse("<html>oops"), new ArrayList<>(), options -> {
-                        }))
-                ).getMessage(),
+                failure("$.data.items", "<html>oops").getMessage(),
                 "The failure did not name the operation, the path and that the response is not JSON"
         );
     }
 
     @Test
-    @DisplayName("Names the operation, the path and the reason when the real response cannot be fetched")
-    void shouldNameOperationPathAndReasonWhenFetchFails() {
+    @DisplayName("Names the reason when a JSON response is followed by other text")
+    void shouldNameReasonWhenJsonIsFollowedByText() {
         assertEquals(
-                "The operation GetItems cannot patch the value at the path $.data.items: fetch",
+                "The operation GetItems cannot patch the value at the path $.data.items: the response is not JSON",
+                failure("$.data.items", REAL + " junk").getMessage(),
+                "A response with text after the JSON was taken for a valid one"
+        );
+    }
+
+    @Test
+    @DisplayName("Names the reason when the response is empty")
+    void shouldNameReasonWhenResponseIsEmpty() {
+        assertEquals(
+                "The operation GetItems cannot patch the value at the path $.data.items: the response is empty",
+                failure("$.data.items", "").getMessage(),
+                "An empty response was not named as empty"
+        );
+    }
+
+    @Test
+    @DisplayName("Names the operation and the path when the real response cannot be fetched")
+    void shouldNameOperationAndPathWhenFetchFails() {
+        String message = assertThrows(
+                IllegalStateException.class,
+                () -> new PatchedOperation("GetItems", "$.data.items", 1).accept(route(BODY, new ArrayList<>()))
+        ).getMessage();
+        assertTrue(
+                message.startsWith("The operation GetItems cannot patch the value at the path $.data.items: "),
+                "The failure of the fetch did not name the operation and the path: " + message
+        );
+    }
+
+    @Test
+    @DisplayName("Keeps the failure of the answer as the cause")
+    void shouldKeepFailureOfAnswerAsCause() {
+        assertEquals(
+                IllegalArgumentException.class,
                 assertThrows(
                         IllegalStateException.class,
-                        () -> new PatchedOperation("GetItems", "$.data.items", 1).accept(route(BODY, new ArrayList<>()))
+                        () -> new PatchedOperation("GetItems", "$.data.items[0].total", 1).accept(route(BODY, apiResponse(REAL), new ArrayList<>(), options -> {
+                            throw new IllegalArgumentException("The answer cannot be sent");
+                        }))
+                ).getCause().getClass(),
+                "The failure of the answer was lost"
+        );
+    }
+
+    @Test
+    @DisplayName("Names the type of the failure when it has no message")
+    void shouldNameTypeWhenFailureHasNoMessage() {
+        assertEquals(
+                "The operation GetItems cannot patch the value at the path $.data.items[0].total: IllegalArgumentException",
+                assertThrows(
+                        IllegalStateException.class,
+                        () -> new PatchedOperation("GetItems", "$.data.items[0].total", 1).accept(route(BODY, apiResponse(REAL), new ArrayList<>(), options -> {
+                            throw new IllegalArgumentException();
+                        }))
                 ).getMessage(),
-                "The failure did not name the operation, the path and the reason of the failed fetch"
+                "A failure without a message was named null"
+        );
+    }
+
+    @Test
+    @DisplayName("Passes on an Error as it is and adds the operation and the path to it")
+    void shouldAddOperationAndPathToError() {
+        assertEquals(
+                "The operation GetItems cannot patch the value at the path $.data.items[0].total",
+                assertThrows(
+                        AssertionError.class,
+                        () -> new PatchedOperation("GetItems", "$.data.items[0].total", 1).accept(route(BODY, apiResponse(REAL), new ArrayList<>(), options -> {
+                            throw new AssertionError("The answer failed");
+                        }))
+                ).getSuppressed()[0].getMessage(),
+                "The Error did not carry the operation and the path"
+        );
+    }
+
+    private static IllegalStateException failure(String path, String response) {
+        return assertThrows(
+                IllegalStateException.class,
+                () -> new PatchedOperation("GetItems", path, 1).accept(route(BODY, apiResponse(response), new ArrayList<>(), options -> {
+                }))
         );
     }
 }

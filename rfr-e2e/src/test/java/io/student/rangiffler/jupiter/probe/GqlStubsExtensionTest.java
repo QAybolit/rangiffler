@@ -130,6 +130,20 @@ class GqlStubsExtensionTest {
         );
     }
 
+    @Test
+    @DisplayName("Each test gets stubs objects of its own, in its context and in a session")
+    void shouldGiveEachTestStubsObjectsOfItsOwn() {
+        EngineExecutionResults results = run(StubsPerTestSample.class);
+        assertEquals(
+                List.of(true, true),
+                List.of(
+                        !values(results, "mainStubs1").getFirst().equals(values(results, "mainStubs2").getFirst()),
+                        !values(results, "guestStubs1").getFirst().equals(values(results, "guestStubs2").getFirst())
+                ),
+                "A later test got the stubs object of an earlier one, so its operations could still answer"
+        );
+    }
+
     private static EngineExecutionResults run(Class<?> sample) {
         ExecutorService thread = Executors.newSingleThreadExecutor();
         try {

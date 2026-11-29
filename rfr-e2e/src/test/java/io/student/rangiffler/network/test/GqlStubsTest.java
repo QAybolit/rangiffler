@@ -3,6 +3,7 @@ package io.student.rangiffler.network.test;
 import com.microsoft.playwright.Route;
 import io.student.rangiffler.config.TestConfig;
 import io.student.rangiffler.network.GqlErrorType;
+import io.student.rangiffler.network.GqlOperation;
 import io.student.rangiffler.network.GqlStubs;
 import io.student.rangiffler.network.HeldOperation;
 import io.student.rangiffler.network.StubbedOperation;
@@ -16,12 +17,14 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
+import static io.student.rangiffler.network.test.PlaywrightFakes.Outcome.aborted;
 import static io.student.rangiffler.network.test.PlaywrightFakes.Outcome.fallback;
 import static io.student.rangiffler.network.test.PlaywrightFakes.Outcome.fulfilled;
 import static io.student.rangiffler.network.test.PlaywrightFakes.apiResponse;
 import static io.student.rangiffler.network.test.PlaywrightFakes.context;
 import static io.student.rangiffler.network.test.PlaywrightFakes.route;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * Checks that {@link GqlStubs} answers only the registered operations on the GraphQL endpoint of the API and forgets them on close, using a fake browser context and a fake route.
@@ -246,9 +249,73 @@ class GqlStubsTest {
         );
     }
 
+    @Test
+    @DisplayName("Aborts the request when the operation fails")
+    void shouldAbortRequestWhenOperationFails() {
+        AtomicReference<Consumer<Route>> handler = new AtomicReference<>();
+        new GqlStubs(context(new AtomicReference<>(), handler)).register(new Failing("GetFeed", () -> {
+            throw new IllegalStateException("The operation failed");
+        }));
+        List<Outcome> outcomes = new ArrayList<>();
+        assertThrows(IllegalStateException.class, () -> handler.get().accept(route("{\"operationName\":\"GetFeed\"}", outcomes)));
+        assertEquals(List.of(aborted()), outcomes, "The request was left waiting when its operation failed");
+    }
+
+    @Test
+    @DisplayName("Aborts the request when its body is not a named operation")
+    void shouldAbortRequestWhenBodyIsNotNamedOperation() {
+        AtomicReference<Consumer<Route>> handler = new AtomicReference<>();
+        new GqlStubs(context(new AtomicReference<>(), handler)).register(new StubbedOperation("GetFeed", "gql/GetFeed.json"));
+        List<Outcome> outcomes = new ArrayList<>();
+        assertThrows(IllegalStateException.class, () -> handler.get().accept(route("[{\"operationName\":\"GetFeed\"}]", outcomes)));
+        assertEquals(List.of(aborted()), outcomes, "The request was left waiting when its body was not a named operation");
+    }
+
+    @Test
+    @DisplayName("Aborts the request and passes on the Error when the operation fails with an Error")
+    void shouldAbortRequestWhenOperationFailsWithError() {
+        AtomicReference<Consumer<Route>> handler = new AtomicReference<>();
+        new GqlStubs(context(new AtomicReference<>(), handler)).register(new Failing("GetFeed", () -> {
+            throw new AssertionError("The operation failed");
+        }));
+        List<Outcome> outcomes = new ArrayList<>();
+        assertThrows(AssertionError.class, () -> handler.get().accept(route("{\"operationName\":\"GetFeed\"}", outcomes)));
+        assertEquals(List.of(aborted()), outcomes, "The request was left waiting when its operation failed with an Error");
+    }
+
+    @Test
+    @DisplayName("Keeps the failure of the operation and adds the failure of the abort as suppressed")
+    void shouldKeepFailureOfOperationWhenAbortFails() {
+        AtomicReference<Consumer<Route>> handler = new AtomicReference<>();
+        new GqlStubs(context(new AtomicReference<>(), handler)).register(new Failing("GetFeed", () -> {
+            throw new IllegalArgumentException("The operation failed");
+        }));
+        RuntimeException thrown = assertThrows(
+                RuntimeException.class,
+                () -> handler.get().accept(route("{\"operationName\":\"GetFeed\"}", options -> {
+                }))
+        );
+        assertEquals(
+                List.of(IllegalArgumentException.class, IllegalStateException.class),
+                List.of(thrown.getClass(), thrown.getSuppressed()[0].getClass()),
+                "The failure of the abort replaced the failure of the operation or was lost"
+        );
+    }
+
     private static List<Outcome> outcomes(Consumer<Route> handler, String body) {
         List<Outcome> outcomes = new ArrayList<>();
         handler.accept(route(body, outcomes));
         return outcomes;
+    }
+
+    /**
+     * Fake operation that runs an action when it gets a request, to make the handling fail.
+     */
+    private record Failing(String name, Runnable action) implements GqlOperation {
+
+        @Override
+        public void accept(Route route) {
+            action.run();
+        }
     }
 }

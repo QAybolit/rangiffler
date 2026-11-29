@@ -28,7 +28,7 @@ public final class GqlStubs implements AutoCloseable {
     }
 
     /**
-     * Makes the context hand the requests of the operation to it; an operation of the same name registered before is replaced.
+     * Makes the context hand the requests of the operation to it; whenever the handling of a request fails, the request is aborted instead of left waiting and the failure goes on, so the test fails with it in the next call of Playwright. An operation of the same name registered before is replaced.
      */
     public GqlStubs register(GqlOperation operation) {
         operations.put(operation.name(), operation);
@@ -80,11 +80,28 @@ public final class GqlStubs implements AutoCloseable {
     }
 
     private void answer(Route route) {
+        try {
+            handle(route);
+        } catch (RuntimeException | Error e) {
+            abort(route, e);
+            throw e;
+        }
+    }
+
+    private void handle(Route route) {
         if (route.request().postData() == null) {
             route.fallback();
             return;
         }
         Optional.ofNullable(operations.get(new GqlRequest(route.request()).operationName()))
                 .ifPresentOrElse(operation -> operation.accept(route), route::fallback);
+    }
+
+    private static void abort(Route route, Throwable failure) {
+        try {
+            route.abort();
+        } catch (RuntimeException | Error abortFailure) {
+            failure.addSuppressed(abortFailure);
+        }
     }
 }

@@ -13,7 +13,7 @@ import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.TestReporter;
 
 /**
- * Sample class of two tests that run one after another: the first stubs an operation in its own context and in a session and reports what both answer, and the second stubs nothing and reports what both answer.
+ * Sample class of two tests that run one after another: the first stubs an operation in its own context and in a session and reports what both answer and which stubs objects it got, and the second stubs nothing and reports the same.
  */
 @ProbeTarget
 @UiTest
@@ -25,13 +25,17 @@ class StubsPerTestSample {
     void stubs(Page page, GqlStubs stubs, @Session(useStubs = true) GuestSession guest, TestReporter reporter) {
         stubs.shouldReturnBody("GetFeed", "gql/GetFeed.json");
         guest.stubs().orElseThrow().shouldReturnBody("GetFeed", "gql/GetFeed.json");
+        reporter.publishEntry("mainStubs1", String.valueOf(System.identityHashCode(stubs)));
+        reporter.publishEntry("guestStubs1", String.valueOf(System.identityHashCode(guest.stubs().orElseThrow())));
         reporter.publishEntry("main1", answer(page));
         reporter.publishEntry("guest1", answer(guest.page()));
     }
 
     @Test
     @Order(2)
-    void asks(Page page, @Session(useStubs = true) GuestSession guest, TestReporter reporter) {
+    void asks(Page page, GqlStubs stubs, @Session(useStubs = true) GuestSession guest, TestReporter reporter) {
+        reporter.publishEntry("mainStubs2", String.valueOf(System.identityHashCode(stubs)));
+        reporter.publishEntry("guestStubs2", String.valueOf(System.identityHashCode(guest.stubs().orElseThrow())));
         reporter.publishEntry("main2", answer(page));
         reporter.publishEntry("guest2", answer(guest.page()));
     }
