@@ -1,7 +1,6 @@
 package io.student.rangiffler.jupiter.extension;
 
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.impl.junit.BrowserContextExtension;
 import com.microsoft.playwright.impl.junit.BrowserExtension;
 import io.student.rangiffler.data.GuestSession;
 import io.student.rangiffler.data.TestUser;
@@ -112,7 +111,7 @@ public final class SessionExtension implements BeforeEachCallback, ParameterReso
      */
     private static Page open(ParameterContext parameterContext, ExtensionContext extensionContext) {
         int index = parameterContext.getIndex();
-        SessionFixture fixture = SessionFixture.create(BrowserContextExtension.getOrCreateBrowserContext(extensionContext));
+        SessionFixture fixture = SessionFixture.create(BrowserExtension.getOrCreateBrowser(extensionContext).newContext(PlaywrightOptions.contextOptions()));
         extensionContext.getStore(NAMESPACE).put(SESSION + index, fixture);
         extensionContext.getStore(NAMESPACE).put(
                 TRACE + index,
