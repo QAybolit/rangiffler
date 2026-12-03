@@ -41,3 +41,7 @@ Tables `photo`, `like`, `photo_like`, `statistic` exist in the migration but are
 - **Profile update:** a `null` or omitted field in `UserInput` means "do not change".
 - **Friendship actions:** `ADD` (any user, no existing row, creates `PENDING`), `ACCEPT` and `REJECT` (only the addressee), `DELETE` (either side, any status; removes a friend or cancels an outgoing invitation). A user cannot act on themselves.
 - **Database:** `ddl-auto: none`, schema changes go only through Flyway migrations in `db/migration/rangiffler-api/`. User UUIDs in `rangiffler-api` and `rangiffler-auth` are independent; they are linked only by username.
+
+## Versioning
+
+Any change inside this module (tests and documentation included) must raise the minor version in `build.gradle` once per branch, compared with `master` (for example `1.0.0` to `1.1.0`). The Claude Code Stop hook `.claude/hooks/check-versions.sh` runs `scripts/check-versions.sh` and blocks the end of a turn until the version is raised.

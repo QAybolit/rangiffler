@@ -35,3 +35,7 @@ curl http://localhost:9001/.well-known/openid-configuration    # health check
 - Tokens stopped working after a restart: sign in again (new signing key).
 - `rfr-api` answers 401 to a token that looks valid: make sure the Bearer is the access token, not the `id_token`, and that it has not expired.
 - CORS errors: the frontend must run at the configured base URI (`http://localhost:3001`); origins come from `CorsCustomizer`.
+
+## Versioning
+
+Any change inside this module (tests and documentation included) must raise the minor version in `build.gradle` once per branch, compared with `master` (for example `1.0.0` to `1.1.0`). The Claude Code Stop hook `.claude/hooks/check-versions.sh` runs `scripts/check-versions.sh` and blocks the end of a turn until the version is raised.

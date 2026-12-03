@@ -153,3 +153,7 @@ npm run build   # tsc + vite build -> dist/
 npm run lint    # eslint, --max-warnings 0
 npm run preview # раздать dist/
 ```
+
+## Версия модуля
+
+При любом изменении внутри модуля (включая тесты и документацию) нужно один раз на ветку поднять минорную версию в `package.json` относительно `master` (например, `1.0.0` → `1.1.0`). Команда `npm version <новая> --no-git-tag-version` обновляет и `package-lock.json`. Проверить вручную: `scripts/check-versions.sh` из корня репозитория. В Claude Code ту же проверку выполняет хук `Stop` (`.claude/hooks/check-versions.sh`).
