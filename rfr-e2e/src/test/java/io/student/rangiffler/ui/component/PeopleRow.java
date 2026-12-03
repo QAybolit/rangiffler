@@ -7,6 +7,9 @@ import io.student.rangiffler.domain.FriendStatus;
 import io.student.rangiffler.domain.PeopleAction;
 import org.junit.jupiter.api.function.Executable;
 
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
@@ -67,6 +70,58 @@ public final class PeopleRow {
                 () -> assertThat(waiting()).hasCount(status.waiting() ? 1 : 0)
         );
         return this;
+    }
+
+    @Step("Check the aria snapshot of the table row of {username}: {firstname} {surname}, {country}, {status}")
+    public PeopleRow checkThatAriaSnapshot(String username, String firstname, String surname, String country, FriendStatus status) {
+        assertThat(root).matchesAriaSnapshot("""
+                - row:
+                  - /children: equal
+                  - cell
+                  - rowheader "%s"
+                  - cell "%s"
+                  - cell "%s"
+                  - cell "%s"
+                  - cell "%s"
+                """.formatted(
+                escaped(username),
+                escaped(firstname),
+                escaped(surname),
+                escaped(country),
+                Stream.concat(
+                        Stream.of("Waiting...").filter(chip -> status.waiting()),
+                        status.buttons().stream().map(PeopleAction::label)
+                ).collect(Collectors.joining(" "))
+        ));
+        return this;
+    }
+
+    @Step("Check the aria snapshot of the list item of {username}: {firstname} {surname}, {country}, {status}, avatar {avatar}")
+    public PeopleRow checkThatCompactAriaSnapshot(String username, String firstname, String surname, String country, FriendStatus status, boolean avatar) {
+        String name = Stream.of(firstname, surname)
+                .filter(part -> !"---".equals(part))
+                .collect(Collectors.joining(" "));
+        assertThat(root).matchesAriaSnapshot("""
+                - listitem "%1$s":
+                  - /children: equal
+                %2$s  - paragraph: "%1$s"
+                  - paragraph: "%3$s"
+                  - paragraph: "%4$s"
+                %5$s%6$s""".formatted(
+                escaped(username),
+                avatar ? "  - img\n" : "",
+                name.isEmpty() ? "---" : escaped(name),
+                escaped(country),
+                status.waiting() ? "  - text: Waiting...\n" : "",
+                status.buttons().stream()
+                        .map(button -> "  - button \"%s\"\n".formatted(button.label()))
+                        .collect(Collectors.joining())
+        ));
+        return this;
+    }
+
+    private String escaped(String value) {
+        return value.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
     private Locator waiting() {

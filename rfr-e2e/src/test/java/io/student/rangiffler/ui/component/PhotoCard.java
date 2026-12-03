@@ -67,6 +67,31 @@ public final class PhotoCard {
         return this;
     }
 
+    @Step("Check the aria snapshot of the photo: country {country}, description {description}, likes {likes}, liked {liked}, own {own}")
+    public PhotoCard checkThatAriaSnapshot(String country, String description, int likes, boolean liked, boolean own) {
+        assertThat(root).matchesAriaSnapshot("""
+                - article "%1$s %2$s":
+                  - /children: equal
+                  - img "%2$s"
+                  - text: "%1$s"
+                %3$s  - paragraph: "%2$s"
+                  - button "like" [pressed=%4$s]
+                  - paragraph: "%5$d %6$s"
+                """.formatted(
+                escaped(country),
+                escaped(description),
+                own ? "  - button \"Photo actions\"\n" : "",
+                liked,
+                likes,
+                likes == 1 ? "like" : "likes"
+        ));
+        return this;
+    }
+
+    private String escaped(String value) {
+        return value.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+
     private Locator button(String name) {
         return root.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName(name).setExact(true));
     }

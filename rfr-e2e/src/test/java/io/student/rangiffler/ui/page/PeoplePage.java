@@ -124,6 +124,18 @@ public final class PeoplePage {
         return this;
     }
 
+    @Step("Check the aria snapshot of the table row of {username}")
+    public PeoplePage checkThatAriaSnapshot(String username, String firstname, String surname, String country, FriendStatus status) {
+        table.row(username).checkThatAriaSnapshot(username, firstname, surname, country, status);
+        return this;
+    }
+
+    @Step("Check the aria snapshot of the list item of {username}")
+    public PeoplePage checkThatCompactAriaSnapshot(String username, String firstname, String surname, String country, FriendStatus status, boolean avatar) {
+        table.row(username).checkThatCompactAriaSnapshot(username, firstname, surname, country, status, avatar);
+        return this;
+    }
+
     @Step("Check that the notification '{notification}' is shown")
     public PeoplePage shouldHaveNotification(Notification notification) {
         assertThat(page.getByRole(AriaRole.ALERT).filter(new Locator.FilterOptions().setHasText(notification.text()))).isVisible();
