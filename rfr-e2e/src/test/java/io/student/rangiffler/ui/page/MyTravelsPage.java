@@ -5,6 +5,8 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.ScreenshotAnimations;
 import io.qameta.allure.Step;
+import io.student.rangiffler.visual.BaselineStore;
+import io.student.rangiffler.visual.ScreenshotAssertions;
 import io.student.rangiffler.config.TestConfig;
 import io.student.rangiffler.domain.Notification;
 import io.student.rangiffler.ui.component.Header;
@@ -74,10 +76,12 @@ public final class MyTravelsPage {
         return this;
     }
 
-    @Step("Take the screenshot of the photos")
-    public byte[] photosScreenshot() {
+    @Step("Check that the photos look like the baseline {baseline}")
+    public MyTravelsPage checkThatPhotosLookLike(String baseline) {
         page.mouse().move(0, 0);
-        return page.getByTestId("photo-feed").screenshot(new Locator.ScreenshotOptions().setAnimations(ScreenshotAnimations.DISABLED));
+        new ScreenshotAssertions(BaselineStore.current())
+                .assertMatches(baseline, page.getByTestId("photo-feed").screenshot(new Locator.ScreenshotOptions().setAnimations(ScreenshotAnimations.DISABLED)));
+        return this;
     }
 
     @Step("Check that the feed does not list the photos {descriptions}")

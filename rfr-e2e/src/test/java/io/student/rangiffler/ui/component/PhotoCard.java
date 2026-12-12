@@ -5,6 +5,8 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.ScreenshotAnimations;
 import io.qameta.allure.Step;
+import io.student.rangiffler.visual.BaselineStore;
+import io.student.rangiffler.visual.ScreenshotAssertions;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
@@ -41,10 +43,12 @@ public final class PhotoCard {
         return this;
     }
 
-    @Step("Take the screenshot of the photo")
-    public byte[] screenshot() {
+    @Step("Check that the photo looks like the baseline {baseline}")
+    public PhotoCard checkThatLooksLike(String baseline) {
         page.mouse().move(0, 0);
-        return root.screenshot(new Locator.ScreenshotOptions().setAnimations(ScreenshotAnimations.DISABLED));
+        new ScreenshotAssertions(BaselineStore.current())
+                .assertMatches(baseline, root.screenshot(new Locator.ScreenshotOptions().setAnimations(ScreenshotAnimations.DISABLED)));
+        return this;
     }
 
     @Step("Check that the photo is from {country}")

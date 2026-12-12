@@ -9,30 +9,29 @@ import io.student.rangiffler.jupiter.annotation.User;
 import io.student.rangiffler.test.BaseWebTest;
 import io.student.rangiffler.ui.page.MyTravelsPage;
 import io.student.rangiffler.ui.page.WelcomePage;
-import io.student.rangiffler.visual.BaselineStore;
-import io.student.rangiffler.visual.ScreenshotAssertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 @Epic("Travels")
-@Feature("Photo screenshots")
+@Feature("Photo visual")
 @UiTest
-class PhotoScreenshotTest extends BaseWebTest {
+class PhotoVisualTest extends BaseWebTest {
 
     @Test
     @DisplayName("Photo card looks as its baseline")
     void shouldLookAsBaselineForPhotoCard(@User TestUser user) {
-        MyTravelsPage feed = openFeed(user).shouldHavePhotoCount(4);
-        new ScreenshotAssertions(BaselineStore.current())
-                .assertMatches("photo-card-paris", feed.photo(MockPhoto.PARIS.description()).screenshot());
+        openFeed(user)
+                .shouldHavePhotoCount(4)
+                .photo(MockPhoto.PARIS.description())
+                .checkThatLooksLike("photo-card-paris");
     }
 
     @Test
     @DisplayName("List of photo cards looks as its baseline")
     void shouldLookAsBaselineForPhotoList(@User TestUser user) {
-        MyTravelsPage feed = openFeed(user).shouldHavePhotoCount(4);
-        new ScreenshotAssertions(BaselineStore.current())
-                .assertMatches("photo-list-own", feed.photosScreenshot());
+        openFeed(user)
+                .shouldHavePhotoCount(4)
+                .checkThatPhotosLookLike("photo-list-own");
     }
 
     private MyTravelsPage openFeed(TestUser user) {
