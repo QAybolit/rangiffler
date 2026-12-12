@@ -31,6 +31,8 @@ public final class TestConfig {
 
     private static final Path SCREENSHOT_DIR = Path.of(value("screenshotDir", "src/test/resources/screenshots"));
 
+    private static final boolean UPDATE_SCREENSHOTS = Boolean.parseBoolean(value("updateScreenshots", "false"));
+
     private TestConfig() {
     }
 
@@ -88,6 +90,10 @@ public final class TestConfig {
 
     public static Path screenshotDir() {
         return SCREENSHOT_DIR;
+    }
+
+    public static boolean updateScreenshots() {
+        return UPDATE_SCREENSHOTS;
     }
 
     public static Locale browserLocale() {

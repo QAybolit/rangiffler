@@ -79,6 +79,16 @@ class BaselineStoreTest {
     }
 
     @Test
+    @DisplayName("Keeps the baselines of each operating system, browser and window size in a directory of its own")
+    void shouldGiveEachEnvironmentItsDirectory(@TempDir Path dir) {
+        assertEquals(
+                dir.resolve("linux").resolve("firefox").resolve("1366x768"),
+                BaselineStore.directory(dir, "Linux", "firefox", 1366, 768),
+                "The directory did not name the operating system, the browser and the window size"
+        );
+    }
+
+    @Test
     @DisplayName("Fails on an unknown operating system")
     void shouldFailOnUnknownPlatform() {
         assertThrows(IllegalStateException.class, () -> BaselineStore.platform("Plan 9"), "An unknown operating system was not rejected");

@@ -28,10 +28,18 @@ public final class BaselineStore {
     }
 
     /**
-     * Returns the store of the current operating system and browser, in {@code <rfr.screenshotDir>/<os>/<browser>}, since each pair renders pixels its own way.
+     * Returns the store of the current operating system, browser and window size, in {@code <rfr.screenshotDir>/<os>/<browser>/<width>x<height>}, since each combination renders pixels its own way and the page lays out by the width of the window.
      */
     public static BaselineStore current() {
-        return new BaselineStore(TestConfig.screenshotDir().resolve(platform(System.getProperty("os.name"))).resolve(TestConfig.browser()));
+        return new BaselineStore(
+                directory(
+                        TestConfig.screenshotDir(),
+                        System.getProperty("os.name"),
+                        TestConfig.browser(),
+                        TestConfig.viewportWidth(),
+                        TestConfig.viewportHeight()
+                )
+        );
     }
 
     /**
@@ -67,6 +75,13 @@ public final class BaselineStore {
     @Override
     public String toString() {
         return base.toAbsolutePath().toString();
+    }
+
+    /**
+     * Returns the directory of the baselines of an operating system called {@code os} by Java, a browser and a window size in pixels.
+     */
+    static Path directory(Path root, String os, String browser, int width, int height) {
+        return root.resolve(platform(os)).resolve(browser).resolve(width + "x" + height);
     }
 
     /**
