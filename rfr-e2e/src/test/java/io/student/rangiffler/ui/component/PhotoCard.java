@@ -3,6 +3,7 @@ package io.student.rangiffler.ui.component;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
+import com.microsoft.playwright.options.ScreenshotAnimations;
 import io.qameta.allure.Step;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
@@ -10,10 +11,12 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 public final class PhotoCard {
 
+    private final Page page;
     private final Locator root;
     private final Locator deleteItem;
 
     public PhotoCard(Page page, Locator root) {
+        this.page = page;
         this.root = root;
         this.deleteItem = page.getByRole(AriaRole.MENUITEM, new Page.GetByRoleOptions().setName("Delete").setExact(true));
     }
@@ -36,6 +39,12 @@ public final class PhotoCard {
         deleteItem.click();
         assertThat(deleteItem).hasCount(0);
         return this;
+    }
+
+    @Step("Take the screenshot of the photo")
+    public byte[] screenshot() {
+        page.mouse().move(0, 0);
+        return root.screenshot(new Locator.ScreenshotOptions().setAnimations(ScreenshotAnimations.DISABLED));
     }
 
     @Step("Check that the photo is from {country}")

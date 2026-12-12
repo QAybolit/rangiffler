@@ -3,6 +3,7 @@ package io.student.rangiffler.ui.page;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
+import com.microsoft.playwright.options.ScreenshotAnimations;
 import io.qameta.allure.Step;
 import io.student.rangiffler.config.TestConfig;
 import io.student.rangiffler.domain.Notification;
@@ -71,6 +72,12 @@ public final class MyTravelsPage {
                 )
         );
         return this;
+    }
+
+    @Step("Take the screenshot of the photos")
+    public byte[] photosScreenshot() {
+        page.mouse().move(0, 0);
+        return page.getByTestId("photo-feed").screenshot(new Locator.ScreenshotOptions().setAnimations(ScreenshotAnimations.DISABLED));
     }
 
     @Step("Check that the feed does not list the photos {descriptions}")
