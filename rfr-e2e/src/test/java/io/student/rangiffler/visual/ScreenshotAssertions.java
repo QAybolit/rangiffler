@@ -41,7 +41,7 @@ public final class ScreenshotAssertions {
     }
 
     /**
-     * Passes when the PNG screenshot matches its baseline within the tolerance, aborts the test when there is no baseline and fails it when they differ, attaching the images to the report.
+     * Passes when the PNG screenshot matches its baseline within the tolerance, aborts the test when there is no baseline and fails it with the images when they differ.
      */
     @Step("Check that the screenshot matches the baseline {name}")
     public void assertMatches(String name, byte[] screenshot) {
@@ -60,21 +60,16 @@ public final class ScreenshotAssertions {
             case MATCH -> {
             }
             case SIZE_MISMATCH -> {
-                attach("expected", baseline.get());
-                attach("actual", screenshot);
                 throw new ScreenshotMismatchError(
                         "The screenshot '" + name + "' is " + actual.getWidth() + "x" + actual.getHeight()
-                                + " pixels, but its baseline is " + expected.getWidth() + "x" + expected.getHeight()
+                                + " pixels, but its baseline is " + expected.getWidth() + "x" + expected.getHeight(),
+                        new ScreenshotDiff(name, baseline.get(), screenshot, new byte[0])
                 );
             }
-            case MISMATCH -> {
-                attach("expected", baseline.get());
-                attach("actual", screenshot);
-                attach("diff", png(name, result.getResult()));
-                throw new ScreenshotMismatchError(
-                        "The screenshot '" + name + "' differs from its baseline, difference " + result.getDifferencePercent() + "%"
-                );
-            }
+            case MISMATCH -> throw new ScreenshotMismatchError(
+                    "The screenshot '" + name + "' differs from its baseline, difference " + result.getDifferencePercent() + "%",
+                    new ScreenshotDiff(name, baseline.get(), screenshot, png(name, result.getResult()))
+            );
         }
     }
 
