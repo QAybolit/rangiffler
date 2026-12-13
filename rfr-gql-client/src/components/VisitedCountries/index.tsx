@@ -90,6 +90,7 @@ export const VisitedCountries: FC<VisitedCountriesInterface> = ({stat, selectedC
 
     return (
         <Tooltip
+            describeChild
             title={
                 <VisitedCountriesList
                     containerRef={listRef}
