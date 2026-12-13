@@ -12,6 +12,8 @@ import io.student.rangiffler.ui.page.MyTravelsPage;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+
 @Epic("People")
 @Feature("GraphQL stubs isolation")
 @UiTest
@@ -25,6 +27,7 @@ class GqlStubsIsolationTest extends BasePeopleTest {
     @Test
     @DisplayName("A stub of a session shows its friend only in that session")
     void sessionStubStaysInSession(@User(friends = 1) TestUser alice, @Session(useStubs = true) @User(friends = 1) UserSession bob) {
+        assertNotSame(page.context(), bob.page().context(), "The session shares the browser context of the test, so its stub would answer the main page too");
         bob.stubs().orElseThrow().shouldReturnBody("GetFriends", STUB_RESPONSE);
         new MyTravelsPage(bob.page())
                 .sidebar()
@@ -40,14 +43,14 @@ class GqlStubsIsolationTest extends BasePeopleTest {
     @DisplayName("A stub of the main context shows its friend only in the main context")
     void mainStubStaysInMainContext(GqlStubs stubs, @User(friends = 1) TestUser alice, @Session(useStubs = true) @User(friends = 1) UserSession bob) {
         stubs.shouldReturnBody("GetFriends", STUB_RESPONSE);
-        openPeople(alice)
-                .openFriends()
-                .shouldHaveUsers(STUB_FRIEND);
         new MyTravelsPage(bob.page())
                 .sidebar()
                 .openPeople()
                 .openFriends()
                 .shouldHaveUsers(bob.user().friends().getFirst().username());
+        openPeople(alice)
+                .openFriends()
+                .shouldHaveUsers(STUB_FRIEND);
     }
 
     @Test

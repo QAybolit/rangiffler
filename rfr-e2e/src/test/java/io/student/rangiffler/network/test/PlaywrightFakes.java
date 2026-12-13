@@ -104,6 +104,9 @@ public final class PlaywrightFakes {
                 BrowserContext.class.getClassLoader(),
                 new Class<?>[]{BrowserContext.class},
                 (proxy, method, args) -> {
+                    if (method.getName().equals("unroute")) {
+                        return null;
+                    }
                     if (!method.getName().equals("route")) {
                         throw new UnsupportedOperationException(method.getName());
                     }

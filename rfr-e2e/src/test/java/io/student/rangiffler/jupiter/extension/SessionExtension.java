@@ -1,6 +1,5 @@
 package io.student.rangiffler.jupiter.extension;
 
-import com.microsoft.playwright.Page;
 import com.microsoft.playwright.impl.junit.BrowserExtension;
 import io.student.rangiffler.data.GuestSession;
 import io.student.rangiffler.data.TestUser;
@@ -34,8 +33,6 @@ public final class SessionExtension implements BeforeEachCallback, ParameterReso
 
     private static final String TRACE = "trace-";
 
-    private static final String STUBS = "stubs-";
-
     /**
      * Fails the test when {@code @Session} stands on a parameter of another type than {@code UserSession} or {@code GuestSession}, because the other resolver of that type would ignore the annotation and the test would run without the context it asks for.
      */
@@ -67,14 +64,14 @@ public final class SessionExtension implements BeforeEachCallback, ParameterReso
     public Object resolveParameter(ParameterContext parameterContext, ExtensionContext extensionContext) {
         validate(parameterContext, extensionContext);
         if (isGuest(parameterContext)) {
-            Page guest = open(parameterContext, extensionContext);
-            return new GuestSession(guest, stubs(parameterContext, extensionContext, guest));
+            SessionFixture guest = open(parameterContext, extensionContext);
+            return new GuestSession(guest.page(), stubs(parameterContext, guest));
         }
         TestUser user = UserExtension.fixture(parameterContext, extensionContext).user();
-        Page page = open(parameterContext, extensionContext);
-        Optional<GqlStubs> stubs = stubs(parameterContext, extensionContext, page);
-        new SignIn().signIn(page, user.username(), user.password());
-        return new UserSession(page, user, stubs);
+        SessionFixture fixture = open(parameterContext, extensionContext);
+        Optional<GqlStubs> stubs = stubs(parameterContext, fixture);
+        new SignIn().signIn(fixture.page(), user.username(), user.password());
+        return new UserSession(fixture.page(), user, stubs);
     }
 
     /**
@@ -109,7 +106,7 @@ public final class SessionExtension implements BeforeEachCallback, ParameterReso
     /**
      * Opens the context and registers it for closing before anything else can fail, then starts its trace before the sign-in, so a failed sign-in is recorded.
      */
-    private static Page open(ParameterContext parameterContext, ExtensionContext extensionContext) {
+    private static SessionFixture open(ParameterContext parameterContext, ExtensionContext extensionContext) {
         int index = parameterContext.getIndex();
         SessionFixture fixture = SessionFixture.create(BrowserExtension.getOrCreateBrowser(extensionContext).newContext(PlaywrightOptions.contextOptions()));
         extensionContext.getStore(NAMESPACE).put(SESSION + index, fixture);
@@ -118,19 +115,16 @@ public final class SessionExtension implements BeforeEachCallback, ParameterReso
                 ContextTrace.started(fixture.page().context(), "trace-session-" + index + ".zip", extensionContext.getDisplayName())
         );
         ContextTimeouts.apply(fixture.page().context());
-        return fixture.page();
+        return fixture;
     }
 
     /**
-     * Gives the session the stubs of its context only when {@code @Session} asks for them, and keeps them in the Store, which closes them after the test.
+     * Gives the session the stubs of its context only when {@code @Session} asks for them; the fixture closes them before the context.
      */
-    private static Optional<GqlStubs> stubs(ParameterContext parameterContext, ExtensionContext extensionContext, Page page) {
-        if (!parameterContext.findAnnotation(Session.class).orElseThrow().useStubs()) {
-            return Optional.empty();
-        }
-        GqlStubs stubs = new GqlStubs(page.context());
-        extensionContext.getStore(NAMESPACE).put(STUBS + parameterContext.getIndex(), stubs);
-        return Optional.of(stubs);
+    private static Optional<GqlStubs> stubs(ParameterContext parameterContext, SessionFixture fixture) {
+        return parameterContext.findAnnotation(Session.class).orElseThrow().useStubs()
+                ? Optional.of(fixture.stubs())
+                : Optional.empty();
     }
 
     private static boolean isGuest(ParameterContext parameterContext) {

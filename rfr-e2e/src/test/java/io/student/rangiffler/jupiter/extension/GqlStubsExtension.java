@@ -2,19 +2,29 @@ package io.student.rangiffler.jupiter.extension;
 
 import com.microsoft.playwright.impl.junit.BrowserContextExtension;
 import io.student.rangiffler.network.GqlStubs;
+import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.ParameterContext;
 import org.junit.jupiter.api.extension.ParameterResolutionException;
 import org.junit.jupiter.api.extension.ParameterResolver;
 
 import java.util.Arrays;
+import java.util.Optional;
 
 /**
- * Gives a test the {@code GqlStubs} of its browser context, the one that {@code BrowserContextExtension} of Playwright creates for the test; the stubs live in the Store of the test, which closes them, so every registered operation is forgotten after the test.
+ * Gives a test the {@code GqlStubs} of its browser context, the one that {@code BrowserContextExtension} of Playwright creates for the test; the stubs live in the Store of the test and are closed after it, while the context is still open.
  */
-public final class GqlStubsExtension implements ParameterResolver {
+public final class GqlStubsExtension implements ParameterResolver, AfterEachCallback {
 
     private static final ExtensionContext.Namespace NAMESPACE = ExtensionContext.Namespace.create(GqlStubsExtension.class);
+
+    /**
+     * Takes the stubs out of the Store and closes them; it runs before the {@code afterEach} of Playwright, which closes the context, because {@code @UiTest} registers this extension after it.
+     */
+    @Override
+    public void afterEach(ExtensionContext context) {
+        Optional.ofNullable(context.getStore(NAMESPACE).remove(GqlStubs.class, GqlStubs.class)).ifPresent(GqlStubs::close);
+    }
 
     /**
      * Supports a parameter of the type {@code GqlStubs}.
