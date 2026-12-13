@@ -23,7 +23,11 @@ class FeedLikesPatchTest extends BaseWebTest {
     @Test
     @DisplayName("A patched number of likes stays on its own card and the neighbour keeps its real number")
     void patchedLikesStayOnTheirCard(GqlStubs stubs, @User TestUser user) {
-        int likes = ThreadLocalRandom.current().nextInt(11, 9973);
+        int likes = ThreadLocalRandom.current()
+                .ints(11, 9973)
+                .filter(value -> value % 10 != 0)
+                .findFirst()
+                .orElseThrow();
         stubs.shouldPatchBody(
                 "GetFeed",
                 "$.data.feed.photos.edges[?(@.node.description == '" + MockPhoto.PARIS.description() + "')].node.likes.total",
