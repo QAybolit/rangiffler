@@ -37,6 +37,7 @@ export const PhotoCard: FC<PhotoCardInterface> = ({photo, onEditClick}) => {
     const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
     const countryId = useId();
     const descriptionId = useId();
+    const menuId = useId();
     const liked = photo.likes?.likes?.some((el) => el.user === user?.id) ?? false;
 
     const {deletePhoto} = useDeletePhoto({
@@ -106,6 +107,9 @@ export const PhotoCard: FC<PhotoCardInterface> = ({photo, onEditClick}) => {
                         <Tooltip title="Actions">
                             <IconButton
                                 aria-label="Photo actions"
+                                aria-haspopup="menu"
+                                aria-expanded={Boolean(menuAnchor)}
+                                aria-controls={menuAnchor ? menuId : undefined}
                                 size="small"
                                 onClick={openMenu}
                                 sx={{
@@ -121,6 +125,7 @@ export const PhotoCard: FC<PhotoCardInterface> = ({photo, onEditClick}) => {
                             </IconButton>
                         </Tooltip>
                         <Menu
+                            id={menuId}
                             anchorEl={menuAnchor}
                             open={Boolean(menuAnchor)}
                             onClose={closeMenu}

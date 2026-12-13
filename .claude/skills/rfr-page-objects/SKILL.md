@@ -36,7 +36,8 @@ Before writing, inspect the page in the running app (Playwright MCP snapshot, if
    value (`textContent()`, `innerText()`, `inputValue()`, `getAttribute()`, `isVisible()`, `count()`, ...) to compare it
    by hand or to feed such an assertion, because it reads once and does not retry. Do not use `Thread.sleep` or manual
    waits for a check either, and do not wait for the network (rule 13).
-   The prohibition applies unless the user explicitly asks for something else.
+   The prohibition applies unless the user explicitly asks for something else. Screenshot checks are the exception
+   of rule 15.
 
 9. **Constructor does only assignment.** The constructor takes `Page` (or a component's root `Locator`) and does
    nothing except assign it to `private final Page page` and initialise the PO's `private final` fields
@@ -101,6 +102,15 @@ Before writing, inspect the page in the running app (Playwright MCP snapshot, if
     `Assertions.*`. The failure scenario is a check of a row that has two wrong buttons: without
     `assertAll` the report shows the first button and the second one appears only after the first is fixed.
 
+15. **Screenshot checks are the exception to rule 8.** The method `checkThatScreenshot(name)` (for a part of a page,
+    `checkThat<Part>Screenshot(name)`) takes `locator.screenshot` of the element with `ScreenshotAnimations.DISABLED`
+    and `ScreenshotCaret.HIDE` and compares it through
+    `new ScreenshotAssertions(BaselineStore.current()).assertMatches(name, png)` of the package `visual`. The test
+    passes the name of the baseline. Before the screenshot the method waits with web-first assertions until the
+    element is ready: images have `hasJSProperty("complete", true)` and the container is not `aria-busy`. An element
+    without a role gets a `data-test-id` in the frontend for the screenshot. A test with screenshots lives in the
+    package of its feature and has `Visual` in the name of its class (`MyTravelsVisualTest`).
+
 ## Conventions
 
 - Locators are `private final Locator` fields initialised in the constructor / field initialiser; prefer
@@ -163,3 +173,5 @@ public final class PeoplePage {
 4. Compile and, if a test uses the PO, run it:
    `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 ./gradlew :rfr-e2e:test --tests '<TestClass>'`
 5. Report which rules, if any, an existing PO violates; do not silently rewrite unrelated POs.
+6. Walking through a scenario in the browser through MCP does not count as running a test. The report separates what
+   was confirmed in the browser through MCP from what was taken from the sources.

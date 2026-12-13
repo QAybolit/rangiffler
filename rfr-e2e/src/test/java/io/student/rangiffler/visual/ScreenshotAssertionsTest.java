@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.opentest4j.TestAbortedException;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -131,7 +130,7 @@ class ScreenshotAssertionsTest {
         assertEquals(
                 "The baseline 'fresh' did not exist and was written to " + dir.toAbsolutePath() + ", review it and run the test again",
                 assertThrows(
-                        TestAbortedException.class,
+                        BaselineWrittenException.class,
                         () -> new ScreenshotAssertions(new BaselineStore(dir), 0.0, true).assertMatches("fresh", image(9, 6, 0x123456))
                 ).getMessage(),
                 "The skip did not tell that the baseline was written"
@@ -143,7 +142,7 @@ class ScreenshotAssertionsTest {
     void shouldWriteScreenshotAsMissingBaseline(@TempDir Path dir) {
         BaselineStore store = new BaselineStore(dir);
         byte[] screenshot = image(9, 6, 0x123456);
-        assertThrows(TestAbortedException.class, () -> new ScreenshotAssertions(store, 0.0, true).assertMatches("fresh", screenshot));
+        assertThrows(BaselineWrittenException.class, () -> new ScreenshotAssertions(store, 0.0, true).assertMatches("fresh", screenshot));
         assertArrayEquals(screenshot, store.read("fresh").orElseThrow(), "The screenshot was not written as the baseline");
     }
 
@@ -164,7 +163,7 @@ class ScreenshotAssertionsTest {
         BaselineStore store = new BaselineStore(dir);
         store.write("shifted", image(20, 10, 0x202020));
         String message = assertThrows(
-                TestAbortedException.class,
+                BaselineWrittenException.class,
                 () -> new ScreenshotAssertions(store, 0.0, true).assertMatches("shifted", image(20, 10, 0x202020, 0xE0E0E0))
         ).getMessage();
         assertTrue(
@@ -180,7 +179,7 @@ class ScreenshotAssertionsTest {
         BaselineStore store = new BaselineStore(dir);
         store.write("swapped", image(20, 10, 0x202020));
         byte[] screenshot = image(20, 10, 0x202020, 0xE0E0E0);
-        assertThrows(TestAbortedException.class, () -> new ScreenshotAssertions(store, 0.0, true).assertMatches("swapped", screenshot));
+        assertThrows(BaselineWrittenException.class, () -> new ScreenshotAssertions(store, 0.0, true).assertMatches("swapped", screenshot));
         assertArrayEquals(screenshot, store.read("swapped").orElseThrow(), "The differing baseline was not replaced");
     }
 
@@ -190,7 +189,7 @@ class ScreenshotAssertionsTest {
         BaselineStore store = new BaselineStore(dir);
         store.write("resized", image(13, 11, 0x777777));
         byte[] screenshot = image(14, 9, 0x777777);
-        assertThrows(TestAbortedException.class, () -> new ScreenshotAssertions(store, 0.0, true).assertMatches("resized", screenshot));
+        assertThrows(BaselineWrittenException.class, () -> new ScreenshotAssertions(store, 0.0, true).assertMatches("resized", screenshot));
         assertArrayEquals(screenshot, store.read("resized").orElseThrow(), "The baseline of another size was not replaced");
     }
 

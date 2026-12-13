@@ -4,9 +4,11 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.ScreenshotAnimations;
+import com.microsoft.playwright.options.ScreenshotCaret;
 import io.qameta.allure.Step;
 import io.student.rangiffler.visual.BaselineStore;
 import io.student.rangiffler.visual.ScreenshotAssertions;
+import org.junit.jupiter.api.function.Executable;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
@@ -43,11 +45,21 @@ public final class PhotoCard {
         return this;
     }
 
-    @Step("Check that the photo looks like the baseline {baseline}")
-    public PhotoCard checkThatLooksLike(String baseline) {
+    @Step("Check that the screenshot of the photo matches the baseline {name}")
+    public PhotoCard checkThatScreenshot(String name) {
+        Locator images = root.locator("img");
+        assertAll(
+                "The photo card is not ready for a screenshot: it is busy or its images are not loaded",
+                () -> assertThat(root).not().hasAttribute("aria-busy", "true"),
+                () -> assertThat(images).not().hasCount(0),
+                () -> assertAll(
+                        "An image of the photo card is not loaded",
+                        images.all().stream().<Executable>map(image -> () -> assertThat(image).hasJSProperty("complete", true))
+                )
+        );
         page.mouse().move(0, 0);
         new ScreenshotAssertions(BaselineStore.current())
-                .assertMatches(baseline, root.screenshot(new Locator.ScreenshotOptions().setAnimations(ScreenshotAnimations.DISABLED)));
+                .assertMatches(name, root.screenshot(new Locator.ScreenshotOptions().setAnimations(ScreenshotAnimations.DISABLED).setCaret(ScreenshotCaret.HIDE)));
         return this;
     }
 

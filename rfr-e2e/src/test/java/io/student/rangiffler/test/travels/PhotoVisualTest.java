@@ -23,7 +23,7 @@ class PhotoVisualTest extends BaseWebTest {
         openFeed(user)
                 .shouldHavePhotoCount(4)
                 .photo(MockPhoto.PARIS.description())
-                .checkThatLooksLike("photo-card-paris");
+                .checkThatScreenshot("photo-card-paris");
     }
 
     @Test
@@ -31,7 +31,7 @@ class PhotoVisualTest extends BaseWebTest {
     void shouldLookAsBaselineForPhotoList(@User TestUser user) {
         openFeed(user)
                 .shouldHavePhotoCount(4)
-                .checkThatPhotosLookLike("photo-list-own");
+                .checkThatPhotosScreenshot("photo-list-own");
     }
 
     private MyTravelsPage openFeed(TestUser user) {

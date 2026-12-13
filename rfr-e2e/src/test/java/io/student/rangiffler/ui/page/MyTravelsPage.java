@@ -4,6 +4,7 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.ScreenshotAnimations;
+import com.microsoft.playwright.options.ScreenshotCaret;
 import io.qameta.allure.Step;
 import io.student.rangiffler.visual.BaselineStore;
 import io.student.rangiffler.visual.ScreenshotAssertions;
@@ -76,11 +77,22 @@ public final class MyTravelsPage {
         return this;
     }
 
-    @Step("Check that the photos look like the baseline {baseline}")
-    public MyTravelsPage checkThatPhotosLookLike(String baseline) {
+    @Step("Check that the screenshot of the photos matches the baseline {name}")
+    public MyTravelsPage checkThatPhotosScreenshot(String name) {
+        Locator feed = page.getByTestId("photo-feed");
+        Locator images = feed.locator("img");
+        assertAll(
+                "The photo feed is not ready for a screenshot: it is busy or its images are not loaded",
+                () -> assertThat(feed).not().hasAttribute("aria-busy", "true"),
+                () -> assertThat(images).not().hasCount(0),
+                () -> assertAll(
+                        "An image of the photo feed is not loaded",
+                        images.all().stream().<Executable>map(image -> () -> assertThat(image).hasJSProperty("complete", true))
+                )
+        );
         page.mouse().move(0, 0);
         new ScreenshotAssertions(BaselineStore.current())
-                .assertMatches(baseline, page.getByTestId("photo-feed").screenshot(new Locator.ScreenshotOptions().setAnimations(ScreenshotAnimations.DISABLED)));
+                .assertMatches(name, feed.screenshot(new Locator.ScreenshotOptions().setAnimations(ScreenshotAnimations.DISABLED).setCaret(ScreenshotCaret.HIDE)));
         return this;
     }
 

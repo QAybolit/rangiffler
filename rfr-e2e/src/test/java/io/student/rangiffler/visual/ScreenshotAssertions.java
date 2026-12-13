@@ -6,7 +6,6 @@ import io.qameta.allure.Allure;
 import io.qameta.allure.AttachmentOptions;
 import io.qameta.allure.Step;
 import io.student.rangiffler.config.TestConfig;
-import org.opentest4j.TestAbortedException;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -60,7 +59,7 @@ public final class ScreenshotAssertions {
         if (baseline.isEmpty()) {
             if (update) {
                 store.write(name, screenshot);
-                throw new TestAbortedException("The baseline '" + name + "' did not exist and was written to " + store + ", review it and run the test again");
+                throw new BaselineWrittenException("The baseline '" + name + "' did not exist and was written to " + store + ", review it and run the test again");
             }
             attach("actual", screenshot);
             throw new MissingBaselineException("There is no baseline '" + name + "' in " + store);
@@ -68,7 +67,7 @@ public final class ScreenshotAssertions {
         difference(name, baseline.get(), screenshot).ifPresent(error -> {
             if (update) {
                 store.write(name, screenshot);
-                throw new TestAbortedException("The baseline '" + name + "' differed from the screenshot (" + error.getMessage() + ") and was updated in " + store + ", review it and run the test again");
+                throw new BaselineWrittenException("The baseline '" + name + "' differed from the screenshot (" + error.getMessage() + ") and was updated in " + store + ", review it and run the test again");
             }
             throw error;
         });
