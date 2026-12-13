@@ -41,7 +41,7 @@ public final class MyTravelsPage {
         this.sidebar = new Sidebar(page);
         this.photos = page.getByRole(AriaRole.ARTICLE);
         this.visitedButton = page.getByRole(AriaRole.BUTTON).filter(new Locator.FilterOptions().setHasText(VISITED));
-        this.countryList = page.getByRole(AriaRole.TOOLTIP);
+        this.countryList = page.getByRole(AriaRole.DIALOG, new Page.GetByRoleOptions().setName("Photos per country").setExact(true));
     }
 
     @Step("Open my travels page")
