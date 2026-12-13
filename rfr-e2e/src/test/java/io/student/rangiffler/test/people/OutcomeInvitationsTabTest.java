@@ -2,11 +2,12 @@ package io.student.rangiffler.test.people;
 
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
-import io.student.rangiffler.data.BaseUserFixture;
+import io.student.rangiffler.data.fixture.BaseUserFixture;
 import io.student.rangiffler.data.TestUser;
-import io.student.rangiffler.data.UserFixture;
+import io.student.rangiffler.data.fixture.UserFixture;
 import io.student.rangiffler.jupiter.annotation.UiTest;
 import io.student.rangiffler.jupiter.annotation.User;
+import io.student.rangiffler.ui.component.PeopleButton;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -30,7 +31,7 @@ class OutcomeInvitationsTabTest extends BasePeopleTest {
         openPeople(user)
                 .openOutcomeInvitations()
                 .shouldHaveInvitationSent(user.outcomeInvitations().getFirst().username())
-                .shouldHaveButtons(user.outcomeInvitations().getFirst().username(), "Cancel");
+                .shouldHaveButtons(user.outcomeInvitations().getFirst().username(), PeopleButton.CANCEL);
     }
 
     @Test
@@ -38,7 +39,10 @@ class OutcomeInvitationsTabTest extends BasePeopleTest {
     void shouldBeEmptyWithoutInvitations(@User(friends = 1) TestUser user) {
         openPeople(user)
                 .openOutcomeInvitations()
-                .shouldBeEmpty();
+                .reload()
+                .shouldBeEmpty()
+                .openFriends()
+                .shouldHaveUsers(user.friends().getFirst().username());
     }
 
     @Test
