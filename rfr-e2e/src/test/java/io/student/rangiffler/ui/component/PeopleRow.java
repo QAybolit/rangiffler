@@ -3,8 +3,12 @@ package io.student.rangiffler.ui.component;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.options.AriaRole;
 import io.qameta.allure.Step;
+import io.student.rangiffler.domain.FriendStatus;
+import io.student.rangiffler.domain.PeopleAction;
+import org.junit.jupiter.api.function.Executable;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
 
 public final class PeopleRow {
 
@@ -16,62 +20,60 @@ public final class PeopleRow {
 
     @Step("Click 'Add'")
     public PeopleRow clickAdd() {
-        button(PeopleButton.ADD).click();
-        assertThat(root.getByText("Waiting...")).isVisible();
+        button(PeopleAction.ADD).click();
         return this;
     }
 
     @Step("Click 'Accept'")
     public PeopleRow clickAccept() {
-        button(PeopleButton.ACCEPT).click();
-        assertThat(button(PeopleButton.ACCEPT)).hasCount(0);
+        button(PeopleAction.ACCEPT).click();
+        assertThat(button(PeopleAction.ACCEPT)).hasCount(0);
         return this;
     }
 
     @Step("Click 'Decline'")
     public PeopleRow clickDecline() {
-        button(PeopleButton.DECLINE).click();
-        assertThat(button(PeopleButton.DECLINE)).hasCount(0);
+        button(PeopleAction.DECLINE).click();
+        assertThat(button(PeopleAction.DECLINE)).hasCount(0);
         return this;
     }
 
     @Step("Click 'Cancel'")
     public PeopleRow clickCancel() {
-        button(PeopleButton.CANCEL).click();
-        assertThat(button(PeopleButton.CANCEL)).hasCount(0);
+        button(PeopleAction.CANCEL).click();
+        assertThat(button(PeopleAction.CANCEL)).hasCount(0);
         return this;
     }
 
     @Step("Click 'Remove'")
     public PeopleRow clickRemove() {
-        button(PeopleButton.REMOVE).click();
-        assertThat(button(PeopleButton.REMOVE)).hasCount(0);
+        button(PeopleAction.REMOVE).click();
+        assertThat(button(PeopleAction.REMOVE)).hasCount(0);
         return this;
     }
 
-    @Step("Check that the row has the buttons {buttons}")
-    public PeopleRow shouldHaveButtons(PeopleButton... buttons) {
-        for (PeopleButton button : buttons) {
-            assertThat(button(button)).isVisible();
-        }
+    @Step("Check that the row has the status {status}")
+    public PeopleRow checkThatStatus(FriendStatus status) {
+        assertAll(
+                "The row of the person does not have the status " + status,
+                () -> assertAll(
+                        "The row of the person lacks the buttons that the status " + status + " requires",
+                        status.buttons().stream().<Executable>map(button -> () -> assertThat(button(button)).isVisible())
+                ),
+                () -> assertAll(
+                        "The row of the person shows buttons that the status " + status + " forbids",
+                        status.absentButtons().stream().<Executable>map(button -> () -> assertThat(button(button)).hasCount(0))
+                ),
+                () -> assertThat(waiting()).hasCount(status.waiting() ? 1 : 0)
+        );
         return this;
     }
 
-    @Step("Check that the row does not have the buttons {buttons}")
-    public PeopleRow shouldNotHaveButtons(PeopleButton... buttons) {
-        for (PeopleButton button : buttons) {
-            assertThat(button(button)).hasCount(0);
-        }
-        return this;
+    private Locator waiting() {
+        return root.getByText("Waiting...");
     }
 
-    @Step("Check that the invitation is waiting")
-    public PeopleRow shouldHaveInvitationSent() {
-        assertThat(root.getByText("Waiting...")).isVisible();
-        return this;
-    }
-
-    private Locator button(PeopleButton button) {
+    private Locator button(PeopleAction button) {
         return root.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName(button.label()).setExact(true));
     }
 }

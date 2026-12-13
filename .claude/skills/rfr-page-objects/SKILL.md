@@ -31,7 +31,8 @@ Before writing, inspect the page in the running app (Playwright MCP snapshot, if
 8. **Checks use only Playwright web-first assertions.** Every check in a PO is a
    `PlaywrightAssertions.assertThat(...)` call on a `Locator`, `Page` or `APIResponse` (`isVisible()`, `hasText()`,
    `hasValue()`, `hasURL()`, ...), which auto-retries. Any other assertion is forbidden in a PO or a component:
-   no JUnit `Assertions.*`, AssertJ, Hamcrest, and no Java `assert`. Do not read a
+   no JUnit `Assertions.*`, AssertJ, Hamcrest, and no Java `assert`. The one exception is JUnit
+   `org.junit.jupiter.api.Assertions.assertAll`, which only groups web-first assertions (rule 14). Do not read a
    value (`textContent()`, `innerText()`, `inputValue()`, `getAttribute()`, `isVisible()`, `count()`, ...) to compare it
    by hand or to feed such an assertion, because it reads once and does not retry. Do not use `Thread.sleep` or manual
    waits for a check either, and do not wait for the network (rule 13).
@@ -82,6 +83,23 @@ Before writing, inspect the page in the running app (Playwright MCP snapshot, if
     or on the state after the action. `TestConfig.frontUrl()` for a page URL (rule 7) is not a transport detail.
     Report an existing PO that violates this and do not rewrite it silently. The prohibition applies unless the user
     explicitly asks for something else.
+
+14. **More than one assertion in a method goes into `assertAll`.** A PO or component method that makes more than one
+    web-first assertion wraps all of them in one `org.junit.jupiter.api.Assertions.assertAll(...)`, so a failure
+    reports every broken check of the step and not only the first one. This is the only JUnit assertion allowed in
+    `ui/` (the exception to rule 8), and it holds nothing but `assertThat(...)` calls. It also applies to assertions in
+    a loop over an argument or a collection, which are several assertions: build the executables with a stream, for
+    example `assertAll(Arrays.stream(usernames).<Executable>map(username -> () -> assertThat(rowOf(username)).hasCount(0)))`.
+    Every `assertAll` has a heading, `assertAll("message", ...)`, and the heading names the business entity that the
+    check is about and says what is wrong with it, phrased negatively, for example `"The row of the person does not
+    have the status " + status`, never `"check failed"` or a name of a locator or a method. A heading that depends on
+    the arguments of the method shows them (the usernames, the status). A nested `assertAll` has its own heading, so
+    that the report tells which group of the step failed.
+    A method with a single assertion, and an action that waits for one visible result (rule 11), does not use it.
+    Report in `ui/` a method with two or more `assertThat(...)` calls, or a loop of them, outside `assertAll`, an
+    `assertAll` without a heading or with a heading that does not name the business entity, and any other use of
+    `Assertions.*`. The failure scenario is a check of a row that has two wrong buttons: without
+    `assertAll` the report shows the first button and the second one appears only after the first is fixed.
 
 ## Conventions
 
