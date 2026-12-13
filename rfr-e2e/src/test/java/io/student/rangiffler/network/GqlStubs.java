@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 import static io.student.rangiffler.network.GqlJson.MAPPER;
 
@@ -17,14 +18,18 @@ import static io.student.rangiffler.network.GqlJson.MAPPER;
  */
 public final class GqlStubs implements AutoCloseable {
 
+    private final BrowserContext context;
+    private final Consumer<Route> handler;
     private final Map<String, GqlOperation> operations;
 
     /**
      * Starts to watch the GraphQL endpoint of the API in the context, handling nothing until an operation is registered.
      */
     public GqlStubs(BrowserContext context) {
+        this.context = context;
+        this.handler = this::answer;
         this.operations = new ConcurrentHashMap<>();
-        context.route(TestConfig.apiUrl() + "/graphql", this::answer);
+        context.route(TestConfig.apiUrl() + "/graphql", handler);
     }
 
     /**
@@ -72,11 +77,12 @@ public final class GqlStubs implements AutoCloseable {
     }
 
     /**
-     * Forgets every registered operation, so the context passes all requests to the backend again; requests still waiting are lost with the context, which the browser closes after the test, and the route itself is left to it too.
+     * Forgets every registered operation and removes its handler from the context, which its owners do before the context is closed, so the context passes all requests to the backend again; requests still waiting are lost with the context.
      */
     @Override
     public void close() {
         operations.clear();
+        context.unroute(TestConfig.apiUrl() + "/graphql", handler);
     }
 
     private void answer(Route route) {

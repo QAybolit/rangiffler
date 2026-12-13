@@ -1,5 +1,6 @@
 package io.student.rangiffler.network.test;
 
+import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Route;
 import io.student.rangiffler.config.TestConfig;
 import io.student.rangiffler.network.GqlErrorType;
@@ -12,7 +13,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
@@ -129,6 +132,21 @@ class GqlStubsTest {
                 outcomes(handler.get(), "{\"operationName\":\"GetFeed\"}"),
                 "An operation was still answered after the stubs were closed"
         );
+    }
+
+    @Test
+    @DisplayName("Removes its handler from the context on close")
+    void shouldRemoveHandlerOnClose() {
+        List<List<Object>> calls = new ArrayList<>();
+        new GqlStubs((BrowserContext) Proxy.newProxyInstance(
+                BrowserContext.class.getClassLoader(),
+                new Class<?>[]{BrowserContext.class},
+                (proxy, method, args) -> {
+                    calls.add(Arrays.asList(args));
+                    return null;
+                }
+        )).close();
+        assertEquals(List.of(calls.getFirst(), calls.getFirst()), calls, "The stubs did not remove their handler from the context");
     }
 
     @Test

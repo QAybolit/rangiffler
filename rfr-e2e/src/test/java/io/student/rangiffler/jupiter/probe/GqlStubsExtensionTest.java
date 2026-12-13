@@ -1,6 +1,7 @@
 package io.student.rangiffler.jupiter.probe;
 
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.impl.junit.BrowserContextExtension;
 import com.microsoft.playwright.junit.UsePlaywright;
 import io.student.rangiffler.config.TestConfig;
 import io.student.rangiffler.jupiter.annotation.UiTest;
@@ -15,6 +16,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestReporter;
+import org.junit.jupiter.api.extension.AfterEachCallback;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.ParameterResolutionException;
 import org.junit.platform.engine.TestExecutionResult;
 import org.junit.platform.engine.reporting.ReportEntry;
@@ -47,6 +51,16 @@ class GqlStubsExtensionTest {
                 "{\"data\":{\"feed\":[41]}}",
                 values(run(AnsweringSample.class), "answer").getFirst(),
                 "The browser of the test did not get the response of the registered operation"
+        );
+    }
+
+    @Test
+    @DisplayName("The stubs of a test are removed while its browser context is still open")
+    void shouldRemoveStubsWhileContextIsOpen() {
+        String answer = values(run(LateRequestSample.class), "late").getFirst();
+        assertTrue(
+                answer.matches("\\d{3}:.*") && !answer.equals("200:{\"data\":{\"feed\":[41]}}"),
+                "The stubs still answered after the cleanup of the test, while the context was open: " + answer
         );
     }
 
@@ -201,6 +215,45 @@ class GqlStubsExtensionTest {
                             body: JSON.stringify({operationName: 'GetFeed', variables: {}})
                         });
                         return await response.text();
+                    }
+                    """,
+                    TestConfig.apiUrl() + "/graphql"
+            )));
+        }
+    }
+
+    /**
+     * Sample test that registers an operation and leaves the request for it to {@link LateRequest}; {@code @UsePlaywright} and that extension stand before {@code @UiTest}, so its {@code afterEach} runs after the cleanup of the stubs and before Playwright closes the context.
+     */
+    @ProbeTarget
+    @UsePlaywright(PlaywrightOptions.class)
+    @ExtendWith(LateRequest.class)
+    @UiTest
+    static class LateRequestSample {
+
+        @Test
+        void body(Page page, GqlStubs stubs) {
+            stubs.register(new StubbedOperation("GetFeed", "gql/GetFeed.json"));
+            page.navigate(TestConfig.frontUrl());
+        }
+    }
+
+    /**
+     * Asks for the operation from the page of the test after it, and reports the status and the body of the answer.
+     */
+    static final class LateRequest implements AfterEachCallback {
+
+        @Override
+        public void afterEach(ExtensionContext context) {
+            context.publishReportEntry("late", String.valueOf(BrowserContextExtension.getOrCreateBrowserContext(context).pages().getFirst().evaluate(
+                    """
+                    async url => {
+                        const response = await fetch(url, {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer none'},
+                            body: JSON.stringify({operationName: 'GetFeed', variables: {}})
+                        });
+                        return response.status + ':' + await response.text();
                     }
                     """,
                     TestConfig.apiUrl() + "/graphql"
