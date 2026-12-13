@@ -6,6 +6,7 @@ import io.student.rangiffler.ui.page.WelcomePage;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestReporter;
+import org.junit.platform.engine.TestExecutionResult;
 import org.junit.platform.engine.reporting.ReportEntry;
 import org.junit.platform.testkit.engine.EngineExecutionResults;
 import org.junit.platform.testkit.engine.EngineTestKit;
@@ -59,6 +60,17 @@ class ThemeExtensionTest {
         assertEquals(dark(), seen(DarkNewPageSample.class), "The theme of a test does not reach a page that the test opens");
     }
 
+    @Test
+    void themeWithoutPlaywrightFailsWithClearMessage() {
+        assertEquals(
+                List.of("@Theme needs @UiTest or @UsePlaywright on " + ThemeWithoutPlaywrightSample.class.getName()),
+                run(ThemeWithoutPlaywrightSample.class).allEvents().failed().stream()
+                        .map(event -> event.getRequiredPayload(TestExecutionResult.class).getThrowable().orElseThrow().getMessage())
+                        .toList(),
+                "A theme on a class without Playwright does not fail with a message that says what is missing"
+        );
+    }
+
     /**
      * Opens the welcome page for a guest, waits until the application picks a theme and publishes what the page shows.
      */
@@ -79,21 +91,28 @@ class ThemeExtensionTest {
     }
 
     /**
-     * Runs the sample in a thread of its own, because Playwright keeps its instance per thread, and returns what it published, or its failures when it published nothing.
+     * What the sample published, or its failures when it has any.
      */
     private static Object seen(Class<?> sample) {
+        EngineExecutionResults results = run(sample);
+        Map<String, String> entries = results.allEvents().reportingEntryPublished().stream()
+                .flatMap(event -> event.getRequiredPayload(ReportEntry.class).getKeyValuePairs().entrySet().stream())
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+        List<String> failures = results.allEvents().failed().stream().map(Object::toString).toList();
+        return failures.isEmpty() ? entries : failures;
+    }
+
+    /**
+     * Runs the sample in a thread of its own, because Playwright keeps its instance per thread.
+     */
+    private static EngineExecutionResults run(Class<?> sample) {
         ExecutorService thread = Executors.newSingleThreadExecutor();
         try {
-            EngineExecutionResults results = thread.submit(() -> EngineTestKit.engine("junit-jupiter")
+            return thread.submit(() -> EngineTestKit.engine("junit-jupiter")
                     .selectors(selectClass(sample))
                     .configurationParameter("rfr.testkit", "true")
                     .execute()
             ).get(TestConfig.standTimeout().plus(Duration.ofMinutes(2)).toMillis(), TimeUnit.MILLISECONDS);
-            Map<String, String> entries = results.allEvents().reportingEntryPublished().stream()
-                    .flatMap(event -> event.getRequiredPayload(ReportEntry.class).getKeyValuePairs().entrySet().stream())
-                    .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
-            List<String> failures = results.allEvents().failed().stream().map(Object::toString).toList();
-            return failures.isEmpty() ? entries : failures;
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Interrupted while running the sample " + sample.getSimpleName(), exception);

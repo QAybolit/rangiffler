@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 @Epic("Travels")
 @Feature("Photo visual")
 @UiTest
-class PhotoVisualTest extends BaseWebTest {
+class MyTravelsVisualTest extends BaseWebTest {
 
     @Test
     @DisplayName("Photo card looks as its baseline")
