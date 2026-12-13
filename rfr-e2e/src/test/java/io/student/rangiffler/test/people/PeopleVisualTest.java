@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 class PeopleVisualTest extends BasePeopleTest {
 
     @Nested
-    @Theme(Theme.Mode.DARK)
+    @Theme(Theme.Mode.LIGHT)
     @DisplayName("Light theme")
     class Light extends Screenshots {
 
