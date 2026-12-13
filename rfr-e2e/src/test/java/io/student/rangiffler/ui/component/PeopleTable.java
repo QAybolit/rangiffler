@@ -3,7 +3,11 @@ package io.student.rangiffler.ui.component;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
+import com.microsoft.playwright.options.ScreenshotAnimations;
+import com.microsoft.playwright.options.ScreenshotCaret;
 import io.qameta.allure.Step;
+import io.student.rangiffler.visual.BaselineStore;
+import io.student.rangiffler.visual.ScreenshotAssertions;
 import org.junit.jupiter.api.function.Executable;
 
 import java.util.Arrays;
@@ -74,6 +78,26 @@ public final class PeopleTable {
                 () -> assertThat(emptyState).isVisible(),
                 () -> assertThat(rows).hasCount(0)
         );
+        return this;
+    }
+
+    @Step("Проверить скриншот таблицы People по эталону {name}")
+    public PeopleTable checkThatScreenshot(String name) {
+        Locator table = page.getByRole(AriaRole.TABLE, new Page.GetByRoleOptions().setName("People"));
+        Locator images = table.locator("img");
+        assertAll(
+                "The People table is not ready for a screenshot: it is loading, has no rows or its images are not loaded",
+                () -> assertThat(loader).hasCount(0),
+                () -> assertThat(table).isVisible(),
+                () -> assertThat(table).not().hasAttribute("aria-busy", "true"),
+                () -> assertAll(
+                        "An image of the People table is not loaded",
+                        images.all().stream().<Executable>map(image -> () -> assertThat(image).hasJSProperty("complete", true))
+                )
+        );
+        page.mouse().move(0, 0);
+        new ScreenshotAssertions(BaselineStore.current())
+                .assertMatches(name, table.screenshot(new Locator.ScreenshotOptions().setAnimations(ScreenshotAnimations.DISABLED).setCaret(ScreenshotCaret.HIDE)));
         return this;
     }
 
