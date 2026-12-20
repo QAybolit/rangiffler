@@ -36,6 +36,11 @@ public final class MyTravelsPage {
     private final Locator visitedButton;
     private final Locator countryList;
     private final Locator addPhotoButton;
+    private final Locator feed;
+    private final Locator images;
+    private final Locator withFriendsButton;
+    private final Locator onlyMyTravelsButton;
+    private final Locator resetFilterButton;
 
     public MyTravelsPage(Page page) {
         this.page = page;
@@ -45,6 +50,11 @@ public final class MyTravelsPage {
         this.visitedButton = page.getByRole(AriaRole.BUTTON).filter(new Locator.FilterOptions().setHasText(VISITED));
         this.countryList = page.getByRole(AriaRole.DIALOG, new Page.GetByRoleOptions().setName("Photos per country").setExact(true));
         this.addPhotoButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Add photo").setExact(true));
+        this.feed = page.getByTestId("photo-feed");
+        this.images = feed.locator("img");
+        this.withFriendsButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("With friends").setExact(true));
+        this.onlyMyTravelsButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Only my travels").setExact(true));
+        this.resetFilterButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Reset country filter").setExact(true));
     }
 
     @Step("Open my travels page")
@@ -82,8 +92,6 @@ public final class MyTravelsPage {
 
     @Step("Check that the screenshot of the photos matches the baseline {name}")
     public MyTravelsPage checkThatPhotosScreenshot(String name) {
-        Locator feed = page.getByTestId("photo-feed");
-        Locator images = feed.locator("img");
         assertAll(
                 "The photo feed is not ready for a screenshot: it is busy or its images are not loaded",
                 () -> assertThat(feed).not().hasAttribute("aria-busy", "true"),
@@ -116,6 +124,16 @@ public final class MyTravelsPage {
         return this;
     }
 
+    @Step("Check that the feed is loaded and shows photos")
+    public MyTravelsPage shouldBeLoaded() {
+        assertAll(
+                "The photo feed is not loaded: it is busy or shows no photos",
+                () -> assertThat(feed).not().hasAttribute("aria-busy", "true"),
+                () -> assertThat(photos).not().hasCount(0)
+        );
+        return this;
+    }
+
     @Step("Check that the feed has {total} photos")
     public MyTravelsPage shouldHavePhotoCount(int total) {
         assertThat(photos).hasCount(total);
@@ -130,17 +148,15 @@ public final class MyTravelsPage {
 
     @Step("Show the travels with friends")
     public MyTravelsPage showWithFriends() {
-        Locator button = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("With friends").setExact(true));
-        button.click();
-        assertThat(button).hasAttribute("aria-pressed", "true");
+        withFriendsButton.click();
+        assertThat(withFriendsButton).hasAttribute("aria-pressed", "true");
         return this;
     }
 
     @Step("Show only my travels")
     public MyTravelsPage showOnlyMyTravels() {
-        Locator button = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Only my travels").setExact(true));
-        button.click();
-        assertThat(button).hasAttribute("aria-pressed", "true");
+        onlyMyTravelsButton.click();
+        assertThat(onlyMyTravelsButton).hasAttribute("aria-pressed", "true");
         return this;
     }
 
@@ -180,7 +196,7 @@ public final class MyTravelsPage {
 
     @Step("Reset the country filter")
     public MyTravelsPage resetCountryFilter() {
-        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Reset country filter").setExact(true)).click();
+        resetFilterButton.click();
         return this;
     }
 

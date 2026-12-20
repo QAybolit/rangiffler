@@ -17,6 +17,7 @@ class AddPhotoDialogTest extends BaseTravelsTest {
     @DisplayName("Saving without an image announces the upload error")
     void saveWithoutImageAnnouncesUploadError(@User TestUser user) {
         openFeed(user)
+                .shouldBeLoaded()
                 .clickAddPhoto()
                 .clickSave()
                 .checkThatMissingImageAriaSnapshot("Russian Federation");
