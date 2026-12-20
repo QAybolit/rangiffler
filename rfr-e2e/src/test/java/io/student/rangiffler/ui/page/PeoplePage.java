@@ -127,7 +127,7 @@ public final class PeoplePage {
     }
 
     @Step("Check the aria snapshot of the table row of {username}")
-    public PeoplePage checkThatTabsAriaSnapshot(String username, String firstname, String surname, String country, FriendStatus status) {
+    public PeoplePage checkThatAriaSnapshot(String username, String firstname, String surname, String country, FriendStatus status) {
         table.row(username).checkThatAriaSnapshot(username, firstname, surname, country, status);
         return this;
     }
