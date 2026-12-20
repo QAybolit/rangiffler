@@ -7,15 +7,12 @@ import io.student.rangiffler.domain.MockPhoto;
 import io.student.rangiffler.jupiter.annotation.Theme;
 import io.student.rangiffler.jupiter.annotation.UiTest;
 import io.student.rangiffler.jupiter.annotation.User;
-import io.student.rangiffler.test.BaseWebTest;
-import io.student.rangiffler.ui.page.MyTravelsPage;
-import io.student.rangiffler.ui.page.WelcomePage;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 @UiTest
-class MyTravelsVisualTest extends BaseWebTest {
+class MyTravelsVisualTest extends BaseTravelsTest {
 
     @Nested
     @Theme(Theme.Mode.LIGHT)
@@ -63,12 +60,5 @@ class MyTravelsVisualTest extends BaseWebTest {
                     .shouldHavePhotoCount(4)
                     .checkThatPhotosScreenshot("travels-list-own-" + theme);
         }
-    }
-
-    private MyTravelsPage openFeed(TestUser user) {
-        return new WelcomePage(page)
-                .open()
-                .clickLogin()
-                .login(user.username(), user.password());
     }
 }

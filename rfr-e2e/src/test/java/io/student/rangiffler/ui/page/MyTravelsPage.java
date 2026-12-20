@@ -35,6 +35,7 @@ public final class MyTravelsPage {
     private final Locator photos;
     private final Locator visitedButton;
     private final Locator countryList;
+    private final Locator addPhotoButton;
 
     public MyTravelsPage(Page page) {
         this.page = page;
@@ -43,6 +44,7 @@ public final class MyTravelsPage {
         this.photos = page.getByRole(AriaRole.ARTICLE);
         this.visitedButton = page.getByRole(AriaRole.BUTTON).filter(new Locator.FilterOptions().setHasText(VISITED));
         this.countryList = page.getByRole(AriaRole.DIALOG, new Page.GetByRoleOptions().setName("Photos per country").setExact(true));
+        this.addPhotoButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Add photo").setExact(true));
     }
 
     @Step("Open my travels page")
@@ -166,7 +168,7 @@ public final class MyTravelsPage {
 
     @Step("Click 'Add photo'")
     public PhotoDialog clickAddPhoto() {
-        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Add photo").setExact(true)).click();
+        addPhotoButton.click();
         return new PhotoDialog(page);
     }
 

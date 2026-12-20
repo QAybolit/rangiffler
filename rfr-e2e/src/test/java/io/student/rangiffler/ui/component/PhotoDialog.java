@@ -4,6 +4,7 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import io.qameta.allure.Step;
+import io.student.rangiffler.domain.Notification;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
@@ -29,7 +30,7 @@ public final class PhotoDialog {
                 - dialog "Add photo":
                   - heading "Add photo" [level=2]
                   - button "Upload new image"
-                  - alert: Please upload an image
+                  - alert: %s
                   - combobox "Country":
                     - img "%s"
                     - text: %s
@@ -37,7 +38,7 @@ public final class PhotoDialog {
                     - /placeholder: About this photo
                   - button "Save"
                   - button "Close"
-                """.formatted(country, country));
+                """.formatted(Notification.IMAGE_NOT_UPLOADED.text(), country, country));
         return this;
     }
 }

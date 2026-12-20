@@ -11,7 +11,8 @@ public enum Notification {
     PHOTO_DELETED("Post deleted"),
     PROFILE_UPDATED("Your profile is successfully updated"),
     REGISTERED("Congratulations! You've registered!"),
-    BAD_CREDENTIALS("Bad credentials");
+    BAD_CREDENTIALS("Bad credentials"),
+    IMAGE_NOT_UPLOADED("Please upload an image");
 
     private final String text;
 

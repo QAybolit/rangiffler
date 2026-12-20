@@ -29,10 +29,10 @@ public final class PeoplePage {
 
     public PeoplePage(Page page) {
         this.page = page;
-        this.friendsTab = page.locator("#simple-tab-friends");
-        this.allPeopleTab = page.locator("#simple-tab-all");
-        this.incomeInvitationsTab = page.locator("#simple-tab-income");
-        this.outcomeInvitationsTab = page.locator("#simple-tab-outcome");
+        this.friendsTab = page.getByRole(AriaRole.TAB, new Page.GetByRoleOptions().setName("Friends").setExact(true));
+        this.allPeopleTab = page.getByRole(AriaRole.TAB, new Page.GetByRoleOptions().setName("All People").setExact(true));
+        this.incomeInvitationsTab = page.getByRole(AriaRole.TAB, new Page.GetByRoleOptions().setName("Income invitations").setExact(true));
+        this.outcomeInvitationsTab = page.getByRole(AriaRole.TAB, new Page.GetByRoleOptions().setName("Outcome invitations").setExact(true));
         this.searchInput = page.getByPlaceholder("Search people");
         this.table = new PeopleTable(page);
         this.tabpanel = page.getByRole(AriaRole.TABPANEL);

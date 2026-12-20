@@ -6,16 +6,13 @@ import io.student.rangiffler.data.TestUser;
 import io.student.rangiffler.domain.MockPhoto;
 import io.student.rangiffler.jupiter.annotation.UiTest;
 import io.student.rangiffler.jupiter.annotation.User;
-import io.student.rangiffler.test.BaseWebTest;
-import io.student.rangiffler.ui.page.MyTravelsPage;
-import io.student.rangiffler.ui.page.WelcomePage;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 @Epic("Travels")
 @Feature("Photo card aria snapshot")
 @UiTest
-class PhotoCardAriaSnapshotTest extends BaseWebTest {
+class PhotoCardAriaSnapshotTest extends BaseTravelsTest {
 
     @Test
     @DisplayName("Own photo card matches its aria snapshot")
@@ -44,12 +41,5 @@ class PhotoCardAriaSnapshotTest extends BaseWebTest {
                 .photo(photo.description())
                 .clickLike()
                 .checkThatAriaSnapshot(photo.country(), photo.description(), photo.likes() + 1, true, true);
-    }
-
-    private MyTravelsPage openFeed(TestUser user) {
-        return new WelcomePage(page)
-                .open()
-                .clickLogin()
-                .login(user.username(), user.password());
     }
 }
