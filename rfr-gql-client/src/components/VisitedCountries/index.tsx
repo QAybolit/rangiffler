@@ -108,7 +108,6 @@ export const VisitedCountries: FC<VisitedCountriesInterface> = ({stat, selectedC
             enterTouchDelay={0}
             leaveTouchDelay={4000}
             slotProps={{
-                popper: {role: "dialog", "aria-label": "Photos per country"},
                 tooltip: {
                     sx: {
                         p: 0,
@@ -126,7 +125,7 @@ export const VisitedCountries: FC<VisitedCountriesInterface> = ({stat, selectedC
             <Button
                 size="small"
                 endIcon={<ExpandMoreRoundedIcon/>}
-                aria-haspopup="dialog"
+                aria-haspopup="true"
                 aria-expanded={open}
                 onClick={() => setOpen(true)}
                 onKeyDown={focusFirstCountry}
