@@ -21,7 +21,7 @@ class PeopleAriaSnapshotTest extends BasePeopleTest {
         String username = user.friends().getFirst().username();
         PeoplePage people = openPeople(user);
         people.openFriends()
-                .checkThatAriaSnapshot(username, "---", "---", "Russian Federation", FriendStatus.FRIEND);
+                .checkThatTabsAriaSnapshot(username, "---", "---", "Russian Federation", FriendStatus.FRIEND);
     }
 
     @Test
@@ -30,7 +30,7 @@ class PeopleAriaSnapshotTest extends BasePeopleTest {
         String username = user.incomeInvitations().getFirst().username();
         PeoplePage people = openPeople(user);
         people.openIncomeInvitations()
-                .checkThatAriaSnapshot(username, "---", "---", "Russian Federation", FriendStatus.INVITATION_RECEIVED);
+                .checkThatTabsAriaSnapshot(username, "---", "---", "Russian Federation", FriendStatus.INVITATION_RECEIVED);
     }
 
     @Test
@@ -39,7 +39,7 @@ class PeopleAriaSnapshotTest extends BasePeopleTest {
         String username = user.outcomeInvitations().getFirst().username();
         PeoplePage people = openPeople(user);
         people.openOutcomeInvitations()
-                .checkThatAriaSnapshot(username, "---", "---", "Russian Federation", FriendStatus.INVITATION_SENT);
+                .checkThatTabsAriaSnapshot(username, "---", "---", "Russian Federation", FriendStatus.INVITATION_SENT);
     }
 
     @Test
@@ -48,7 +48,7 @@ class PeopleAriaSnapshotTest extends BasePeopleTest {
         PeoplePage people = openPeople(user);
         people.openAllPeople()
                 .search(stranger.username())
-                .checkThatAriaSnapshot(stranger.username(), "---", "---", "Russian Federation", FriendStatus.NOT_FRIEND);
+                .checkThatTabsAriaSnapshot(stranger.username(), "---", "---", "Russian Federation", FriendStatus.NOT_FRIEND);
     }
 
     @Test

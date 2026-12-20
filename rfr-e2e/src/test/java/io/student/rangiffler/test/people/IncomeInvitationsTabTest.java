@@ -6,6 +6,7 @@ import io.student.rangiffler.data.TestUser;
 import io.student.rangiffler.domain.FriendStatus;
 import io.student.rangiffler.jupiter.annotation.UiTest;
 import io.student.rangiffler.jupiter.annotation.User;
+import io.student.rangiffler.ui.page.PeoplePage;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -40,5 +41,13 @@ class IncomeInvitationsTabTest extends BasePeopleTest {
                 .shouldBeEmpty()
                 .openFriends()
                 .shouldHaveUsers(user.friends().getFirst().username());
+    }
+
+    @Test
+    @DisplayName("Aria snapshot of empty income invitations tab")
+    void tabsNameOpenPanel(@User TestUser user) {
+        PeoplePage people = openPeople(user);
+        people.openIncomeInvitations()
+                .checkThatTabsAriaSnapshot("Income invitations");
     }
 }

@@ -23,17 +23,19 @@ public final class PeoplePage {
     private final Locator outcomeInvitationsTab;
     private final Locator searchInput;
     private final PeopleTable table;
+    private final Locator tabpanel;
     private final Snackbar snackbar;
     private Locator selectedTab;
 
     public PeoplePage(Page page) {
         this.page = page;
-        this.friendsTab = page.getByRole(AriaRole.TAB, new Page.GetByRoleOptions().setName("Friends"));
-        this.allPeopleTab = page.getByRole(AriaRole.TAB, new Page.GetByRoleOptions().setName("All People"));
-        this.incomeInvitationsTab = page.getByRole(AriaRole.TAB, new Page.GetByRoleOptions().setName("Income invitations"));
-        this.outcomeInvitationsTab = page.getByRole(AriaRole.TAB, new Page.GetByRoleOptions().setName("Outcome invitations"));
+        this.friendsTab = page.locator("#simple-tab-friends");
+        this.allPeopleTab = page.locator("#simple-tab-all");
+        this.incomeInvitationsTab = page.locator("#simple-tab-income");
+        this.outcomeInvitationsTab = page.locator("#simple-tab-outcome");
         this.searchInput = page.getByPlaceholder("Search people");
         this.table = new PeopleTable(page);
+        this.tabpanel = page.getByRole(AriaRole.TABPANEL);
         this.snackbar = new Snackbar(page);
         this.selectedTab = friendsTab;
     }
@@ -125,7 +127,7 @@ public final class PeoplePage {
     }
 
     @Step("Check the aria snapshot of the table row of {username}")
-    public PeoplePage checkThatAriaSnapshot(String username, String firstname, String surname, String country, FriendStatus status) {
+    public PeoplePage checkThatTabsAriaSnapshot(String username, String firstname, String surname, String country, FriendStatus status) {
         table.row(username).checkThatAriaSnapshot(username, firstname, surname, country, status);
         return this;
     }
@@ -177,5 +179,18 @@ public final class PeoplePage {
         tab.click();
         assertThat(tab).hasAttribute("aria-selected", "true");
         selectedTab = tab;
+    }
+
+    @Step("Check the aria snapshot of the empty tab '{tabName}'")
+    public PeoplePage checkThatTabsAriaSnapshot(String tabName) {
+        assertThat(tabpanel).matchesAriaSnapshot(
+                """
+                        - tabpanel "%1$s":
+                            - textbox "search people"
+                            - button "search"
+                            - paragraph: There are no users yet
+                        """.formatted(tabName)
+        );
+        return this;
     }
 }

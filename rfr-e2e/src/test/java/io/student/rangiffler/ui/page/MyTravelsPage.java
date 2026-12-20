@@ -12,6 +12,7 @@ import io.student.rangiffler.config.TestConfig;
 import io.student.rangiffler.domain.Notification;
 import io.student.rangiffler.ui.component.Header;
 import io.student.rangiffler.ui.component.PhotoCard;
+import io.student.rangiffler.ui.component.PhotoDialog;
 import io.student.rangiffler.ui.component.Sidebar;
 
 import org.junit.jupiter.api.function.Executable;
@@ -141,10 +142,32 @@ public final class MyTravelsPage {
         return this;
     }
 
-    @Step("Open the list of visited countries")
-    public MyTravelsPage openCountries() {
+    @Step("Click the counter of visited countries")
+    public MyTravelsPage clickVisitedCountries() {
         visitedButton.click();
         return this;
+    }
+
+    @Step("Check the aria snapshot of the counter {label} and of the opened list of countries")
+    public MyTravelsPage checkThatCountriesAriaSnapshot(String label) {
+        assertAll(
+                "The counter of visited countries or its list is not an expanded button with a dialog named Photos per country",
+                () -> assertThat(visitedButton).matchesAriaSnapshot("""
+                        - button "Photos per country" [expanded]: %s
+                        """.formatted(label)),
+                () -> assertThat(countryList).matchesAriaSnapshot("""
+                        - dialog "Photos per country":
+                          - heading "Photos per country" [level=6]
+                          - list
+                        """)
+        );
+        return this;
+    }
+
+    @Step("Click 'Add photo'")
+    public PhotoDialog clickAddPhoto() {
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Add photo").setExact(true)).click();
+        return new PhotoDialog(page);
     }
 
     @Step("Filter the feed by the country {country}")
