@@ -240,3 +240,7 @@ curl -X POST http://localhost:8081/graphql \
   -H "Authorization: Bearer <access_token>" \
   -d '{"query":"{ user { id username location { code } } }"}'
 ```
+
+## Версия модуля
+
+При любом изменении внутри модуля (включая тесты и документацию) нужно один раз на ветку поднять минорную версию в `build.gradle` относительно `master` (например, `1.0.0` → `1.1.0`). Проверить вручную: `scripts/check-versions.sh` из корня репозитория. В Claude Code ту же проверку выполняет хук `Stop` (`.claude/hooks/check-versions.sh`).

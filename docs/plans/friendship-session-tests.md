@@ -16,7 +16,7 @@
 | `GuestSession` | `SessionExtension` | второй чистый контекст; вход партнёра выполняет тест через `WelcomePage → LoginPage` по данным из `TestUser` партнёра |
 | `BasePeopleTest`, `BaseWebTest` | `test/people`, `test` | `UserExtension` и `SessionExtension` подключены, таймауты через `ContextTimeouts`, трейс главного и дополнительных контекстов (`trace.zip`, `trace-session-N.zip`) |
 | Page Objects | `ui/page/PeoplePage`, `ui/component/PeopleRow`, `PeopleTable` | `openAllPeople`, `openFriends`, `openIncomeInvitations`, `search`, `clickAdd`, `clickAccept`, `clickRemove`, `shouldHaveUsers`, `shouldHaveButtons`, `shouldHaveInvitationSent`, `shouldHaveNotification` |
-| `Notification`, `PeopleButton` | `ui/component` | `INVITATION_SENT/ACCEPTED/DECLINED`, `FRIEND_DELETED`; `ADD/ACCEPT/DECLINE/REMOVE` (правило 16) |
+| `Notification`, `PeopleAction` | `ui/component` | `INVITATION_SENT/ACCEPTED/DECLINED`, `FRIEND_DELETED`; `ADD/ACCEPT/DECLINE/REMOVE` (правило 16) |
 
 Дружба в БД удаляется вместе с пользователем (`sql/api/delete_friendships.sql`), поэтому упавший тест ничего не оставляет.
 
@@ -53,7 +53,7 @@
 
 Новые тестовые классы: четыре (`SendFriendRequestTest`, `AcceptFriendRequestTest`, `DeclineFriendRequestTest`, `RemoveFriendTest`).
 
-Ничего не меняется в `UserExtension`, `SessionExtension`, `SessionFixture`, `Notification`, `PeopleButton`: всё нужное уже есть.
+Ничего не меняется в `UserExtension`, `SessionExtension`, `SessionFixture`, `Notification`, `PeopleAction`: всё нужное уже есть.
 
 ## Порядок выполнения
 
@@ -85,7 +85,7 @@
 - Создать: `test/people/SendFriendRequestTest.java`, `AcceptFriendRequestTest.java`, `DeclineFriendRequestTest.java`, `RemoveFriendTest.java`.
 - Изменить: `ui/component/PeopleRow.java`, `ui/page/PeoplePage.java`, `test/people/BasePeopleTest.java`.
 - Убрать (в `.bak`): `test/people/FriendshipFlowTest.java`.
-- Опираться (не менять): `jupiter/extension/UserExtension.java`, `SessionExtension.java`, `data/fixture/UserWithRelationsFixture.java`, `Partners.java`, `data/Relation.java`, `ui/component/Notification.java`, `PeopleButton.java`.
+- Опираться (не менять): `jupiter/extension/UserExtension.java`, `SessionExtension.java`, `data/fixture/UserWithRelationsFixture.java`, `Partners.java`, `data/Relation.java`, `ui/component/Notification.java`, `PeopleAction.java`.
 
 ## Правила, которые проверить на итоговом diff
 

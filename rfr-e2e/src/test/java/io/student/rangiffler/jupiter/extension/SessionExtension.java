@@ -1,6 +1,5 @@
 package io.student.rangiffler.jupiter.extension;
 
-import com.microsoft.playwright.Page;
 import com.microsoft.playwright.impl.junit.BrowserExtension;
 import io.student.rangiffler.data.GuestSession;
 import io.student.rangiffler.data.TestUser;
@@ -8,6 +7,7 @@ import io.student.rangiffler.data.UserSession;
 import io.student.rangiffler.data.fixture.SessionFixture;
 import io.student.rangiffler.jupiter.annotation.Session;
 import io.student.rangiffler.jupiter.annotation.User;
+import io.student.rangiffler.network.GqlStubs;
 import io.student.rangiffler.ui.flow.SignIn;
 import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.AfterTestExecutionCallback;
@@ -19,6 +19,7 @@ import org.junit.jupiter.api.extension.ParameterResolver;
 
 import java.lang.reflect.Method;
 import java.util.Arrays;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
@@ -63,12 +64,14 @@ public final class SessionExtension implements BeforeEachCallback, ParameterReso
     public Object resolveParameter(ParameterContext parameterContext, ExtensionContext extensionContext) {
         validate(parameterContext, extensionContext);
         if (isGuest(parameterContext)) {
-            return new GuestSession(open(parameterContext, extensionContext));
+            SessionFixture guest = open(parameterContext, extensionContext);
+            return new GuestSession(guest.page(), stubs(parameterContext, guest));
         }
         TestUser user = UserExtension.fixture(parameterContext, extensionContext).user();
-        Page page = open(parameterContext, extensionContext);
-        new SignIn().signIn(page, user.username(), user.password());
-        return new UserSession(page, user);
+        SessionFixture fixture = open(parameterContext, extensionContext);
+        Optional<GqlStubs> stubs = stubs(parameterContext, fixture);
+        new SignIn().signIn(fixture.page(), user.username(), user.password());
+        return new UserSession(fixture.page(), user, stubs);
     }
 
     /**
@@ -103,16 +106,26 @@ public final class SessionExtension implements BeforeEachCallback, ParameterReso
     /**
      * Opens the context and registers it for closing before anything else can fail, then starts its trace before the sign-in, so a failed sign-in is recorded.
      */
-    private static Page open(ParameterContext parameterContext, ExtensionContext extensionContext) {
+    private static SessionFixture open(ParameterContext parameterContext, ExtensionContext extensionContext) {
         int index = parameterContext.getIndex();
         SessionFixture fixture = SessionFixture.create(BrowserExtension.getOrCreateBrowser(extensionContext).newContext(PlaywrightOptions.contextOptions()));
         extensionContext.getStore(NAMESPACE).put(SESSION + index, fixture);
+        ThemeExtension.mode(extensionContext).ifPresent(mode -> ThemeExtension.apply(fixture.page().context(), mode));
         extensionContext.getStore(NAMESPACE).put(
                 TRACE + index,
                 ContextTrace.started(fixture.page().context(), "trace-session-" + index + ".zip", extensionContext.getDisplayName())
         );
         ContextTimeouts.apply(fixture.page().context());
-        return fixture.page();
+        return fixture;
+    }
+
+    /**
+     * Gives the session the stubs of its context only when {@code @Session} asks for them; the fixture closes them before the context.
+     */
+    private static Optional<GqlStubs> stubs(ParameterContext parameterContext, SessionFixture fixture) {
+        return parameterContext.findAnnotation(Session.class).orElseThrow().useStubs()
+                ? Optional.of(fixture.stubs())
+                : Optional.empty();
     }
 
     private static boolean isGuest(ParameterContext parameterContext) {

@@ -5,9 +5,10 @@ import io.qameta.allure.Feature;
 import io.student.rangiffler.data.fixture.BaseUserFixture;
 import io.student.rangiffler.data.TestUser;
 import io.student.rangiffler.data.fixture.UserFixture;
+import io.student.rangiffler.domain.FriendStatus;
 import io.student.rangiffler.jupiter.annotation.UiTest;
 import io.student.rangiffler.jupiter.annotation.User;
-import io.student.rangiffler.ui.component.PeopleButton;
+import io.student.rangiffler.ui.page.PeoplePage;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -30,8 +31,7 @@ class OutcomeInvitationsTabTest extends BasePeopleTest {
     void shouldShowWaitingAndOfferCancel(@User(friends = 1, outcomeInvitations = 1) TestUser user) {
         openPeople(user)
                 .openOutcomeInvitations()
-                .shouldHaveInvitationSent(user.outcomeInvitations().getFirst().username())
-                .shouldHaveButtons(user.outcomeInvitations().getFirst().username(), PeopleButton.CANCEL);
+                .shouldHaveStatus(user.outcomeInvitations().getFirst().username(), FriendStatus.INVITATION_SENT);
     }
 
     @Test
@@ -53,7 +53,15 @@ class OutcomeInvitationsTabTest extends BasePeopleTest {
                     .openAllPeople()
                     .search(addressee.user().username())
                     .clickAdd(addressee.user().username())
-                    .shouldHaveInvitationSent(addressee.user().username());
+                    .shouldHaveStatus(addressee.user().username(), FriendStatus.INVITATION_SENT);
         }
+    }
+
+    @Test
+    @DisplayName("Aria snapshot of empty outcome invitations tab")
+    void tabsNameOpenPanel(@User TestUser user) {
+        PeoplePage people = openPeople(user);
+        people.openOutcomeInvitations()
+                .checkThatTabsAriaSnapshot("Outcome invitations");
     }
 }
