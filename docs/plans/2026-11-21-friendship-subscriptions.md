@@ -18,7 +18,7 @@
 | После своей мутации клиент делает `refetchQueries` по именам четырёх запросов | `hooks/useUpdateFriendshipStatus.ts` | Для чужих изменений подходит тот же приём (перечитать запросы) |
 | Снекбар один, живёт 3 секунды, новое сообщение заменяет старое | `context/SnackBarContext.tsx` | Уведомление о чужом событии не должно перебивать ответ на своё действие |
 | Access-токен живёт 30 минут (`access-token-time-to-live: 30m`), refresh-токена в клиенте нет; при выходе клиент отзывает токен через `/oauth2/revoke` | `rfr-auth/.../application.yaml`, `authUtils.ts`, `authClient.ts` | JWT Resource Server отзыв не проверяет, поэтому окно, у которого токен отозван в другом окне, сервер всё равно считает авторизованным до `exp` |
-| E2E: `PeoplePage`, `PeopleRow`, `Notification`, `PeopleButton`, `@User(...)` с партнёрами и логинами, `UserSession`, `GuestSession` | `rfr-e2e` | Все нужные для сценариев сессии уже есть, см. раздел 9 |
+| E2E: `PeoplePage`, `PeopleRow`, `Notification`, `PeopleAction`, `@User(...)` с партнёрами и логинами, `UserSession`, `GuestSession` | `rfr-e2e` | Все нужные для сценариев сессии уже есть, см. раздел 9 |
 
 ## 2. Решения и варианты
 

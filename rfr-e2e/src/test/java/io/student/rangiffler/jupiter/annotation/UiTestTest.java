@@ -1,6 +1,7 @@
 package io.student.rangiffler.jupiter.annotation;
 
 import io.student.rangiffler.jupiter.extension.BrowserTraceExtension;
+import io.student.rangiffler.jupiter.extension.GqlStubsExtension;
 import io.student.rangiffler.jupiter.extension.SessionExtension;
 import io.student.rangiffler.jupiter.extension.UserExtension;
 import org.junit.jupiter.api.DisplayName;
@@ -21,7 +22,7 @@ class UiTestTest {
     @DisplayName("Users are created first, then sessions are opened, then the trace is started, so they are released in the reverse order")
     void shouldRegisterUserSessionAndTraceExtensionsInThisOrder() {
         assertEquals(
-                List.of(UserExtension.class, SessionExtension.class, BrowserTraceExtension.class),
+                List.of(UserExtension.class, SessionExtension.class, BrowserTraceExtension.class, GqlStubsExtension.class),
                 List.of(UiTest.class.getAnnotation(ExtendWith.class).value()),
                 "UiTest does not register the user, session and trace extensions in this order, so a user can be removed while its browser is still open"
         );

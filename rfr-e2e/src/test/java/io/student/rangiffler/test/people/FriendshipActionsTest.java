@@ -5,11 +5,11 @@ import io.qameta.allure.Feature;
 import io.student.rangiffler.data.GuestSession;
 import io.student.rangiffler.data.TestUser;
 import io.student.rangiffler.data.UserSession;
+import io.student.rangiffler.domain.FriendStatus;
+import io.student.rangiffler.domain.Notification;
 import io.student.rangiffler.jupiter.annotation.Session;
 import io.student.rangiffler.jupiter.annotation.UiTest;
 import io.student.rangiffler.jupiter.annotation.User;
-import io.student.rangiffler.ui.component.Notification;
-import io.student.rangiffler.ui.component.PeopleButton;
 import io.student.rangiffler.ui.page.MyTravelsPage;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -28,7 +28,7 @@ class FriendshipActionsTest extends BasePeopleTest {
                 .search(invited)
                 .clickAdd(invited)
                 .shouldHaveNotification(Notification.INVITATION_SENT)
-                .shouldHaveInvitationSent(invited)
+                .shouldHaveStatus(invited, FriendStatus.INVITATION_SENT)
                 .openOutcomeInvitations()
                 .shouldHaveUsers(invited);
         new MyTravelsPage(receiver.page())
@@ -36,8 +36,7 @@ class FriendshipActionsTest extends BasePeopleTest {
                 .openPeople()
                 .openIncomeInvitations()
                 .shouldHaveUsers(sender.username())
-                .shouldHaveButtons(sender.username(), PeopleButton.ACCEPT, PeopleButton.DECLINE)
-                .shouldNotHaveButtons(sender.username(), PeopleButton.ADD, PeopleButton.REMOVE);
+                .shouldHaveStatus(sender.username(), FriendStatus.INVITATION_RECEIVED);
     }
 
     @Test
@@ -51,13 +50,11 @@ class FriendshipActionsTest extends BasePeopleTest {
                 .shouldNotHaveUsers(inviter.username())
                 .openFriends()
                 .shouldHaveUsers(inviter.username())
-                .shouldHaveButtons(inviter.username(), PeopleButton.REMOVE)
-                .shouldNotHaveButtons(inviter.username(), PeopleButton.ADD, PeopleButton.ACCEPT, PeopleButton.DECLINE);
+                .shouldHaveStatus(inviter.username(), FriendStatus.FRIEND);
         openPeople(inviterSession.page(), inviter)
                 .openFriends()
                 .shouldHaveUsers(receiver.username())
-                .shouldHaveButtons(receiver.username(), PeopleButton.REMOVE)
-                .shouldNotHaveButtons(receiver.username(), PeopleButton.ADD, PeopleButton.ACCEPT, PeopleButton.DECLINE);
+                .shouldHaveStatus(receiver.username(), FriendStatus.FRIEND);
     }
 
     @Test
@@ -71,13 +68,11 @@ class FriendshipActionsTest extends BasePeopleTest {
                 .shouldNotHaveUsers(inviter.username())
                 .openAllPeople()
                 .search(inviter.username())
-                .shouldHaveButtons(inviter.username(), PeopleButton.ADD)
-                .shouldNotHaveButtons(inviter.username(), PeopleButton.ACCEPT, PeopleButton.DECLINE, PeopleButton.REMOVE);
+                .shouldHaveStatus(inviter.username(), FriendStatus.NOT_FRIEND);
         openPeople(inviterSession.page(), inviter)
                 .openAllPeople()
                 .search(receiver.username())
-                .shouldHaveButtons(receiver.username(), PeopleButton.ADD)
-                .shouldNotHaveButtons(receiver.username(), PeopleButton.CANCEL, PeopleButton.REMOVE);
+                .shouldHaveStatus(receiver.username(), FriendStatus.NOT_FRIEND);
     }
 
     @Test
@@ -97,8 +92,7 @@ class FriendshipActionsTest extends BasePeopleTest {
                 .shouldBeEmpty()
                 .openAllPeople()
                 .search(alice.user().username())
-                .shouldHaveButtons(alice.user().username(), PeopleButton.ADD)
-                .shouldNotHaveButtons(alice.user().username(), PeopleButton.ACCEPT, PeopleButton.DECLINE);
+                .shouldHaveStatus(alice.user().username(), FriendStatus.NOT_FRIEND);
     }
 
     @Test
@@ -111,13 +105,11 @@ class FriendshipActionsTest extends BasePeopleTest {
                 .shouldHaveNotification(Notification.FRIEND_DELETED)
                 .openAllPeople()
                 .search(friend.username())
-                .shouldHaveButtons(friend.username(), PeopleButton.ADD)
-                .shouldNotHaveButtons(friend.username(), PeopleButton.REMOVE);
+                .shouldHaveStatus(friend.username(), FriendStatus.NOT_FRIEND);
         openPeople(friendSession.page(), friend)
                 .openAllPeople()
                 .search(user.username())
-                .shouldHaveButtons(user.username(), PeopleButton.ADD)
-                .shouldNotHaveButtons(user.username(), PeopleButton.REMOVE);
+                .shouldHaveStatus(user.username(), FriendStatus.NOT_FRIEND);
     }
 
     @Test
@@ -130,12 +122,10 @@ class FriendshipActionsTest extends BasePeopleTest {
                 .shouldHaveNotification(Notification.FRIEND_DELETED)
                 .openAllPeople()
                 .search(user.username())
-                .shouldHaveButtons(user.username(), PeopleButton.ADD)
-                .shouldNotHaveButtons(user.username(), PeopleButton.REMOVE);
+                .shouldHaveStatus(user.username(), FriendStatus.NOT_FRIEND);
         openPeople(user)
                 .openAllPeople()
                 .search(friend.username())
-                .shouldHaveButtons(friend.username(), PeopleButton.ADD)
-                .shouldNotHaveButtons(friend.username(), PeopleButton.REMOVE);
+                .shouldHaveStatus(friend.username(), FriendStatus.NOT_FRIEND);
     }
 }

@@ -5,9 +5,10 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import io.qameta.allure.Step;
 import io.student.rangiffler.config.TestConfig;
-import io.student.rangiffler.ui.component.Notification;
-import io.student.rangiffler.ui.component.PeopleButton;
+import io.student.rangiffler.domain.FriendStatus;
+import io.student.rangiffler.domain.Notification;
 import io.student.rangiffler.ui.component.PeopleTable;
+import io.student.rangiffler.ui.component.Snackbar;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
@@ -22,6 +23,7 @@ public final class PeoplePage {
     private final Locator outcomeInvitationsTab;
     private final Locator searchInput;
     private final PeopleTable table;
+    private final Snackbar snackbar;
     private Locator selectedTab;
 
     public PeoplePage(Page page) {
@@ -32,6 +34,7 @@ public final class PeoplePage {
         this.outcomeInvitationsTab = page.getByRole(AriaRole.TAB, new Page.GetByRoleOptions().setName("Outcome invitations"));
         this.searchInput = page.getByPlaceholder("Search people");
         this.table = new PeopleTable(page);
+        this.snackbar = new Snackbar(page);
         this.selectedTab = friendsTab;
     }
 
@@ -115,21 +118,9 @@ public final class PeoplePage {
         return this;
     }
 
-    @Step("Check that '{username}' has the buttons {buttons}")
-    public PeoplePage shouldHaveButtons(String username, PeopleButton... buttons) {
-        table.row(username).shouldHaveButtons(buttons);
-        return this;
-    }
-
-    @Step("Check that '{username}' does not have the buttons {buttons}")
-    public PeoplePage shouldNotHaveButtons(String username, PeopleButton... buttons) {
-        table.row(username).shouldNotHaveButtons(buttons);
-        return this;
-    }
-
-    @Step("Check that the invitation for '{username}' is waiting")
-    public PeoplePage shouldHaveInvitationSent(String username) {
-        table.row(username).shouldHaveInvitationSent();
+    @Step("Check that '{username}' has the status {status}")
+    public PeoplePage shouldHaveStatus(String username, FriendStatus status) {
+        table.row(username).checkThatStatus(status);
         return this;
     }
 
@@ -139,10 +130,28 @@ public final class PeoplePage {
         return this;
     }
 
+    @Step("Check that the notification with the server text '{text}' is shown")
+    public PeoplePage shouldHaveNotification(String text) {
+        snackbar.checkThatShown(text);
+        return this;
+    }
+
     @Step("Reload the page and open the same tab again")
     public PeoplePage reload() {
         page.reload();
         select(selectedTab);
+        return this;
+    }
+
+    @Step("Check that the table is loading")
+    public PeoplePage shouldBeLoading() {
+        table.shouldBeLoading();
+        return this;
+    }
+
+    @Step("Check that the table has finished loading")
+    public PeoplePage shouldNotBeLoading() {
+        table.shouldNotBeLoading();
         return this;
     }
 

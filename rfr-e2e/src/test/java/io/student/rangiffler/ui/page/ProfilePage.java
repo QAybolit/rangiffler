@@ -6,11 +6,12 @@ import com.microsoft.playwright.options.AriaRole;
 import io.qameta.allure.Step;
 import io.student.rangiffler.config.TestConfig;
 import io.student.rangiffler.ui.component.Header;
-import io.student.rangiffler.ui.component.Notification;
+import io.student.rangiffler.domain.Notification;
 
 import java.nio.file.Path;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
 
 public final class ProfilePage {
 
@@ -89,8 +90,11 @@ public final class ProfilePage {
 
     @Step("Check that profile page is opened")
     public ProfilePage shouldBeOpened() {
-        assertThat(page).hasURL(URL);
-        assertThat(usernameInput).isVisible();
+        assertAll(
+                "The profile page is not opened with its form",
+                () -> assertThat(page).hasURL(URL),
+                () -> assertThat(usernameInput).isVisible()
+        );
         return this;
     }
 
