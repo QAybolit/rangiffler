@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.platform.engine.discovery.DiscoverySelectors.selectClass;
 
 /**
- * Checks through EngineTestKit what a guest page of the application looks like in samples with and without a theme.
+ * Checks through EngineTestKit what a guest page of the application looks like at its first render in samples with and without a theme.
  */
 @Tag("ui")
 class ThemeExtensionTest {
@@ -72,22 +72,51 @@ class ThemeExtensionTest {
     }
 
     /**
-     * Opens the welcome page for a guest, waits until the application picks a theme and publishes what the page shows.
+     * Opens the welcome page for a guest and publishes what the page showed when the application rendered for the first time, and every theme its {@code <html>} has had since the document was created.
      */
     static void publish(Page page, TestReporter reporter) {
+        page.addInitScript("""
+                (() => {
+                    const themes = new Set();
+                    const collect = (classes) => (classes || '').split(' ')
+                        .filter(name => name === 'light' || name === 'dark')
+                        .forEach(name => themes.add(name));
+                    const record = (mutations) => {
+                        mutations.filter(mutation => mutation.target === document.documentElement)
+                            .forEach(mutation => collect(mutation.oldValue));
+                        collect(document.documentElement?.className);
+                        if (!window.firstRender && document.getElementById('root')?.firstElementChild) {
+                            window.firstRender = {
+                                html: document.documentElement.className,
+                                body: getComputedStyle(document.body).backgroundColor,
+                                scheme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+                                themes: () => [...themes].sort().join(' ')
+                            };
+                        }
+                    };
+                    new MutationObserver(record).observe(document, {
+                        subtree: true,
+                        childList: true,
+                        attributes: true,
+                        attributeFilter: ['class'],
+                        attributeOldValue: true
+                    });
+                })();
+                """);
         new WelcomePage(page).open().shouldHaveLogin();
-        page.waitForFunction("['light', 'dark'].some(theme => document.documentElement.classList.contains(theme))");
-        reporter.publishEntry("html", (String) page.evaluate("document.documentElement.className"));
-        reporter.publishEntry("body", (String) page.evaluate("getComputedStyle(document.body).backgroundColor"));
-        reporter.publishEntry("scheme", (String) page.evaluate("matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'"));
+        page.waitForFunction("window.firstRender");
+        reporter.publishEntry("html", (String) page.evaluate("window.firstRender.html"));
+        reporter.publishEntry("body", (String) page.evaluate("window.firstRender.body"));
+        reporter.publishEntry("scheme", (String) page.evaluate("window.firstRender.scheme"));
+        reporter.publishEntry("themes", (String) page.evaluate("window.firstRender.themes()"));
     }
 
     private static Map<String, String> light() {
-        return Map.of("html", "light", "body", "rgb(244, 246, 245)", "scheme", "light");
+        return Map.of("html", "light", "body", "rgb(244, 246, 245)", "scheme", "light", "themes", "light");
     }
 
     private static Map<String, String> dark() {
-        return Map.of("html", "dark", "body", "rgb(15, 21, 19)", "scheme", "dark");
+        return Map.of("html", "dark", "body", "rgb(15, 21, 19)", "scheme", "dark", "themes", "dark");
     }
 
     /**

@@ -186,6 +186,7 @@ public final class PeoplePage {
         assertThat(tabpanel).matchesAriaSnapshot(
                 """
                         - tabpanel "%1$s":
+                            - /children: deep-equal
                             - textbox "search people"
                             - button "search"
                             - paragraph: There are no users yet

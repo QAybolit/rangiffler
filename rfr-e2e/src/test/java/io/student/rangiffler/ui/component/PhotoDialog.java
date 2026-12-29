@@ -28,12 +28,15 @@ public final class PhotoDialog {
     public PhotoDialog checkThatMissingImageAriaSnapshot(String country) {
         assertThat(dialog).matchesAriaSnapshot("""
                 - dialog "Add photo":
+                  - /children: deep-equal
                   - heading "Add photo" [level=2]
                   - button "Upload new image"
                   - alert: %s
+                  - text: Country
                   - combobox "Country":
                     - img "%s"
                     - text: %s
+                  - text: Description
                   - textbox "Description":
                     - /placeholder: About this photo
                   - button "Save"
