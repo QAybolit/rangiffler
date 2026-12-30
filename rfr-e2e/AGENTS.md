@@ -1,6 +1,6 @@
-# CLAUDE.md (rfr-e2e)
+# AGENTS.md (rfr-e2e)
 
-Guidance for writing and running the end-to-end tests in this module. The project-wide rules in the root `CLAUDE.md` (working agreement, indentation, Javadoc) apply here as well.
+Guidance for writing and running the end-to-end tests in this module. The project-wide rules in the root `AGENTS.md` (working agreement, indentation, Javadoc) apply here as well.
 
 ## Structure
 

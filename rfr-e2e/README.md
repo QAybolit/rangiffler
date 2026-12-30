@@ -100,6 +100,6 @@ MigrationCheckExtension перед всеми тестами сравнивае�
 
 ## Агент
 
-Page Objects пишет Claude Code по skill rfr-page-objects; UI исследуется через Playwright MCP (.mcp.json).
+Для Page Objects Codex использует навык `rfr-page-objects`, для исследования UI — Playwright MCP (`.codex/config.toml`).
 
 Доказательство корректности теста - запуск gradle таски.

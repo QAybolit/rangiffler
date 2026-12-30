@@ -85,7 +85,7 @@ void shouldAcceptInvitation(@User TestUser sender, @User UserSession receiver) {
 - [ ] Первый реальный UI-тест с двумя пользователями на `UserSession`.
 - [ ] Трейс и вложение в Allure для дополнительных контекстов.
 - [ ] Вход без UI через `storageState`, чтобы убрать исключение из правила 7.
-- [ ] Обновить `rfr-e2e/CLAUDE.md` и `README.md` описанием `UserSession` и `GuestSession`.
+- [ ] Обновить `rfr-e2e/AGENTS.md` и `README.md` описанием `UserSession` и `GuestSession`.
 
 ## Риски
 
