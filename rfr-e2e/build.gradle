@@ -12,6 +12,7 @@ def flywayVersion = rootProject.project(':rfr-api').flywayVersion
 def junitVersion = '6.1.3'
 def playwrightVersion = '1.63.0'
 def dataFakerVersion = '2.7.0'
+def p6spyVersion = '3.9.1'
 
 configurations {
     agent {
@@ -28,6 +29,7 @@ dependencies {
     testImplementation platform("org.springframework.boot:spring-boot-dependencies:4.1.1")
 
     testImplementation "io.qameta.allure:allure-jupiter"
+    testImplementation "io.qameta.allure:allure-junit-platform"
     testImplementation "io.qameta.allure:allure-playwright"
     testImplementation "com.microsoft.playwright:playwright:$playwrightVersion"
     testImplementation "net.datafaker:datafaker:$dataFakerVersion"
@@ -40,6 +42,7 @@ dependencies {
     testImplementation "org.flywaydb:flyway-core:$flywayVersion"
     testRuntimeOnly "org.flywaydb:flyway-mysql:$flywayVersion"
     testImplementation "com.zaxxer:HikariCP"
+    testImplementation "p6spy:p6spy:$p6spyVersion"
     testRuntimeOnly "com.mysql:mysql-connector-j"
 
     testImplementation "org.junit.jupiter:junit-jupiter"
