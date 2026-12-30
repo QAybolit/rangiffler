@@ -50,3 +50,7 @@ Each operation lives in its own hook in `src/hooks`, and the operation names are
 ## Structure
 
 `src/api/` (Apollo client, auth client, PKCE and token helpers, error text), `src/components/` (UI parts such as `ProfileForm`, `PeopleTable`, `PhotoCard`, `WorldMap`), `src/context/` (session, countries, dialog, snackbar), `src/hooks/` (one hook per GraphQL operation), `src/pages/`, `src/types/`, `src/theme.tsx` (MUI light and dark themes).
+
+## Versioning
+
+Any change inside this module (tests and documentation included) must raise the minor version in `package.json` once per branch, compared with `master` (for example `1.0.0` to `1.1.0`). Use `npm version <new> --no-git-tag-version`, which also updates `package-lock.json`. The Claude Code Stop hook `.claude/hooks/check-versions.sh` runs `scripts/check-versions.sh` and blocks the end of a turn until the version is raised.

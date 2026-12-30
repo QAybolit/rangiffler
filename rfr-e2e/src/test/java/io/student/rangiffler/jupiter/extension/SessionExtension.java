@@ -110,6 +110,7 @@ public final class SessionExtension implements BeforeEachCallback, ParameterReso
         int index = parameterContext.getIndex();
         SessionFixture fixture = SessionFixture.create(BrowserExtension.getOrCreateBrowser(extensionContext).newContext(PlaywrightOptions.contextOptions()));
         extensionContext.getStore(NAMESPACE).put(SESSION + index, fixture);
+        ThemeExtension.mode(extensionContext).ifPresent(mode -> ThemeExtension.apply(fixture.page().context(), mode));
         extensionContext.getStore(NAMESPACE).put(
                 TRACE + index,
                 ContextTrace.started(fixture.page().context(), "trace-session-" + index + ".zip", extensionContext.getDisplayName())

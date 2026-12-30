@@ -6,16 +6,13 @@ import io.student.rangiffler.data.TestUser;
 import io.student.rangiffler.domain.MockPhoto;
 import io.student.rangiffler.jupiter.annotation.UiTest;
 import io.student.rangiffler.jupiter.annotation.User;
-import io.student.rangiffler.test.BaseWebTest;
-import io.student.rangiffler.ui.page.MyTravelsPage;
-import io.student.rangiffler.ui.page.WelcomePage;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 @Epic("Travels")
 @Feature("Feed")
 @UiTest
-class MyTravelsFeedTest extends BaseWebTest {
+class MyTravelsFeedTest extends BaseTravelsTest {
 
     @Test
     @DisplayName("Feed lists the four photos of the mock")
@@ -33,12 +30,5 @@ class MyTravelsFeedTest extends BaseWebTest {
     @DisplayName("Own photo offers the actions")
     void shouldOfferActionsOnOwnPhoto(@User TestUser user) {
         openFeed(user).photo("Париж!").shouldHaveActions();
-    }
-
-    private MyTravelsPage openFeed(TestUser user) {
-        return new WelcomePage(page)
-                .open()
-                .clickLogin()
-                .login(user.username(), user.password());
     }
 }

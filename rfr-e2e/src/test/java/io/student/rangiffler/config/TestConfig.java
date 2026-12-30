@@ -29,6 +29,10 @@ public final class TestConfig {
     private static final String ACTION_TIMEOUT = value("actionTimeout", "5000");
     private static final String NAVIGATION_TIMEOUT = value("navigationTimeout", "30000");
 
+    private static final Path SCREENSHOT_DIR = Path.of(value("screenshotDir", "src/test/resources/screenshots"));
+
+    private static final boolean UPDATE_SCREENSHOTS = Boolean.parseBoolean(value("updateScreenshots", "false"));
+
     private TestConfig() {
     }
 
@@ -82,6 +86,14 @@ public final class TestConfig {
 
     public static String apiMigrations() {
         return API_MIGRATIONS;
+    }
+
+    public static Path screenshotDir() {
+        return SCREENSHOT_DIR;
+    }
+
+    public static boolean updateScreenshots() {
+        return UPDATE_SCREENSHOTS;
     }
 
     public static Locale browserLocale() {

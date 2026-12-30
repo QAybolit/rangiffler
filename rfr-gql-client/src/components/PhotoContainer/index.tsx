@@ -78,7 +78,7 @@ export const PhotoContainer: FC<PhotoContainerInterface> = ({
 
     if (loading) {
         return (
-            <Grid container spacing={3}>
+            <Grid container spacing={3} role="progressbar" aria-label="Loading photos">
                 {Array.from({length: SKELETON_COUNT}, (_, i) => (
                     <Grid key={i} size={gridItemSize}>
                         <Card>
@@ -130,6 +130,7 @@ export const PhotoContainer: FC<PhotoContainerInterface> = ({
             <Grid
                 container
                 spacing={3}
+                data-test-id="photo-feed"
                 aria-busy={refreshing}
                 sx={{opacity: refreshing ? 0.55 : 1, transition: "opacity 0.2s ease"}}
             >

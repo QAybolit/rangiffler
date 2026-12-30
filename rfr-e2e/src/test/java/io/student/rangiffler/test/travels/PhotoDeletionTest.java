@@ -8,9 +8,7 @@ import io.student.rangiffler.jupiter.annotation.UiTest;
 import io.student.rangiffler.jupiter.annotation.User;
 import io.student.rangiffler.network.AwaitedGqlOperation;
 import io.student.rangiffler.network.GqlStubs;
-import io.student.rangiffler.test.BaseWebTest;
 import io.student.rangiffler.ui.page.MyTravelsPage;
-import io.student.rangiffler.ui.page.WelcomePage;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,7 +16,7 @@ import org.junit.jupiter.api.Test;
 @Epic("Travels")
 @Feature("Photo deletion")
 @UiTest
-class PhotoDeletionTest extends BaseWebTest {
+class PhotoDeletionTest extends BaseTravelsTest {
 
     @Test
     @Disabled("The backend keeps photos in mocks, so a deleted photo comes back after a reload")
@@ -30,12 +28,5 @@ class PhotoDeletionTest extends BaseWebTest {
         stubs.shouldReturnBody("GetFeed", "gql/GetFeedWithoutAmsterdam.json");
         new AwaitedGqlOperation(page, "GetFeed", feed::reload).await();
         feed.shouldHavePhotoCount(3).shouldNotHavePhotos("Амстердам!");
-    }
-
-    private MyTravelsPage openFeed(TestUser user) {
-        return new WelcomePage(page)
-                .open()
-                .clickLogin()
-                .login(user.username(), user.password());
     }
 }
