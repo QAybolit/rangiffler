@@ -1,0 +1,109 @@
+import { mkdir, realpath, stat, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const errorLimit = 200;
+
+function markdown(text) {
+    return text.replace(/\s+/g, " ").trim().replace(/[\\`*_\[\]<>]/g, "\\$&");
+}
+
+function describeError(error) {
+    const trace = error?.trace?.trim().split(/\r\n?|\n/, 1)[0] ?? "";
+    const type = trace.match(/^[\w.$]+(?=:|$)/)?.[0] ?? "";
+    const message = error?.message?.trim() || trace;
+    const [line] = message.split(/\r\n?|\n/, 1);
+    const [summary] = (line || "No error message").split(" ==> expected:", 1);
+    const characters = [...summary];
+    return {
+        key: JSON.stringify([type, message]),
+        summary: markdown(characters.length > errorLimit
+            ? characters.slice(0, errorLimit - 1).join("").trimEnd() + "…"
+            : summary),
+    };
+}
+
+async function sourceLink(test, resultsDir, reportDir) {
+    const file = test.sourceMetadata?.metadata?.originalFileName;
+    if (typeof file !== "string" || basename(file) !== file || !file.endsWith("-result.json")) {
+        return "source JSON unavailable";
+    }
+
+    const source = join(resultsDir, file);
+    try {
+        if (!(await stat(source)).isFile()) {
+            return "source JSON unavailable";
+        }
+    } catch (error) {
+        if (error.code === "ENOENT" || error.code === "ENOTDIR") {
+            return "source JSON unavailable";
+        }
+        throw error;
+    }
+
+    const path = relative(reportDir, source);
+    const target = isAbsolute(path)
+        ? pathToFileURL(source).href
+        : path.split(sep).map(encodeURIComponent).join("/");
+    return `[JSON](<${target}>)`;
+}
+
+/** Builds a compact index of final failures using the same categorization as the Allure report. */
+export default class FailuresPlugin {
+    constructor({ resultsDir }) {
+        this.resultsDir = resolve(resultsDir);
+    }
+
+    /** Writes links to the original test results alongside the generated report. */
+    async done(context, store) {
+        const reportDir = resolve(context.output);
+        const index = join(reportDir, "failures.md");
+        // A second report subdirectory would prevent Allure from flattening the Awesome report.
+        await mkdir(reportDir, { recursive: true });
+        const tests = await store.allTestResults({
+            includeRetries: false,
+            filter: ({ status }) => status === "failed" || status === "broken",
+        });
+        const heading = ["# Failures", `**Total failures** · ${tests.length}`];
+        if (tests.length === 0) {
+            await writeFile(index, [...heading, "No failed or broken tests."].join("\n\n") + "\n", "utf8");
+            return;
+        }
+
+        // Gradle installs Allure in its build directory, so resolve the API from the running CLI.
+        const cli = createRequire(await realpath(process.argv[1]));
+        const { extractErrorMatchingData, matchCategory } = await import(
+            pathToFileURL(cli.resolve("@allurereport/core-api")).href
+        );
+        const categories = context.categories ?? [];
+        const entries = new Map(categories.map(({ name }) => [name, new Map()]));
+        for (const test of tests) {
+            const category = matchCategory(categories, extractErrorMatchingData(test))?.name ?? "Uncategorized";
+            if (!entries.has(category)) {
+                entries.set(category, new Map());
+            }
+            const groups = entries.get(category);
+            const { key, summary } = describeError(test.error);
+            if (!groups.has(key)) {
+                groups.set(key, { summary, lines: [] });
+            }
+
+            const name = markdown(test.fullName || test.name);
+            const link = await sourceLink(test, this.resultsDir, reportDir);
+            groups.get(key).lines.push(`- **${test.status}** ${name} · ${link}`);
+        }
+
+        const sections = [...entries]
+            .filter(([, groups]) => groups.size > 0)
+            .map(([category, groups]) => {
+                const errors = [...groups.values()].sort((a, b) => a.summary.localeCompare(b.summary));
+                const count = errors.reduce((total, { lines }) => total + lines.length, 0);
+                const subsections = errors.map(({ summary, lines }) =>
+                    [`### ${summary} (${lines.length})`, "", ...lines.sort()].join("\n")
+                );
+                return [`## ${markdown(category)} (${count})`, ...subsections].join("\n\n");
+            });
+        await writeFile(index, [...heading, ...sections].join("\n\n") + "\n", "utf8");
+    }
+}

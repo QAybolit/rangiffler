@@ -18,10 +18,36 @@ const variables = existsSync(file)
       )
     : {};
 
+const failures = ["failed", "broken"];
+const networkError = /\b(?:ERR_(?:CONNECTION_(?:REFUSED|RESET|CLOSED|TIMED_OUT)|ADDRESS_UNREACHABLE|NAME_NOT_RESOLVED|INTERNET_DISCONNECTED|TIMED_OUT)|ECONN(?:REFUSED|RESET)|ETIMEDOUT|ENOTFOUND)\b/;
+
 export default {
     name: "Rangiffler E2E",
     historyPath: resolve(here, ".allure/history.jsonl"),
     historyLimit: 10,
+    categories: {
+        rules: [
+            {
+                name: "visual",
+                matchers: {
+                    statuses: failures,
+                    trace: /\bio\.student\.rangiffler\.visual\.ScreenshotMismatchError\b/,
+                },
+            },
+            {
+                name: "stand",
+                matchers: [
+                    { statuses: failures, message: /^The stand is not ready after \d+ s\b/ },
+                    { statuses: failures, message: networkError },
+                    { statuses: failures, trace: networkError },
+                    {
+                        statuses: failures,
+                        trace: /\b(?:java\.net\.(?:ConnectException|UnknownHostException|NoRouteToHostException|SocketTimeoutException)|java\.net\.http\.Http(?:Connect)?TimeoutException|com\.mysql\.(?:cj\.jdbc\.)?exceptions\.CommunicationsException)\b/,
+                    },
+                ],
+            },
+        ],
+    },
     variables,
     environments: {
         local: {
@@ -35,6 +61,10 @@ export default {
             options: {
                 singleFile: false,
             },
+        },
+        failures: {
+            import: fileURLToPath(new URL("./failures-plugin.mjs", import.meta.url)),
+            options: { resultsDir: results },
         },
     },
 };
