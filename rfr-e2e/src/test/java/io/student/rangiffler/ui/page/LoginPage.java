@@ -3,7 +3,9 @@ package io.student.rangiffler.ui.page;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
+import io.qameta.allure.Param;
 import io.qameta.allure.Step;
+import io.qameta.allure.model.Parameter;
 import io.student.rangiffler.config.TestConfig;
 import io.student.rangiffler.domain.Notification;
 
@@ -28,7 +30,7 @@ public final class LoginPage {
     }
 
     @Step("Login as '{username}'")
-    public MyTravelsPage login(String username, String password) {
+    public MyTravelsPage login(String username, @Param(mode = Parameter.Mode.MASKED) String password) {
         usernameInput.fill(username);
         passwordInput.fill(password);
         signInButton.click();
@@ -36,7 +38,7 @@ public final class LoginPage {
     }
 
     @Step("Login as '{username}' with invalid credentials")
-    public LoginPage loginWithInvalidCredentials(String username, String password) {
+    public LoginPage loginWithInvalidCredentials(String username, @Param(mode = Parameter.Mode.MASKED) String password) {
         usernameInput.fill(username);
         passwordInput.fill(password);
         signInButton.click();

@@ -3,7 +3,9 @@ package io.student.rangiffler.ui.page;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
+import io.qameta.allure.Param;
 import io.qameta.allure.Step;
+import io.qameta.allure.model.Parameter;
 import io.student.rangiffler.config.TestConfig;
 import io.student.rangiffler.domain.Notification;
 
@@ -30,7 +32,7 @@ public final class RegisterPage {
     }
 
     @Step("Fill registration form for user '{username}'")
-    public RegisterPage fillForm(String username, String password, String confirmPassword) {
+    public RegisterPage fillForm(String username, @Param(mode = Parameter.Mode.MASKED) String password, @Param(mode = Parameter.Mode.MASKED) String confirmPassword) {
         usernameInput.fill(username);
         passwordInput.fill(password);
         confirmPasswordInput.fill(confirmPassword);

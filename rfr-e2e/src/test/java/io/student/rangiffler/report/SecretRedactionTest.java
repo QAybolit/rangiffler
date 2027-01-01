@@ -31,10 +31,10 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Checks that {@link PasswordMask} hides protected arguments before Allure writes them.
+ * Checks that {@link SecretRedaction} hides protected arguments before Allure writes them.
  */
-@DisplayName("PasswordMask hides passwords in Allure results")
-class PasswordMaskTest {
+@DisplayName("SecretRedaction hides passwords in Allure results")
+class SecretRedactionTest {
 
     private static final String ANNOTATED_STEP = "Record annotated arguments";
 
@@ -42,7 +42,7 @@ class PasswordMaskTest {
     @DisplayName("Hides the value of a password parameter of a step")
     void shouldHideValueOfPasswordParameter() {
         TestResult result = new TestResult().setSteps(List.of(login("Zq7-otter-α")));
-        new PasswordMask().beforeTestWrite(result);
+        new SecretRedaction().beforeTestWrite(result);
         assertEquals(
                 "******",
                 result.getSteps().getFirst().getParameters().getLast().getValue(),
@@ -54,7 +54,7 @@ class PasswordMaskTest {
     @DisplayName("Lets Allure display the replacement for a masked parameter")
     void shouldKeepReplacementVisible() {
         StepResult step = login("Qv6-mink-ö");
-        new PasswordMask().beforeTestWrite(new TestResult().setSteps(List.of(step)));
+        new SecretRedaction().beforeTestWrite(new TestResult().setSteps(List.of(step)));
         assertEquals(Parameter.Mode.DEFAULT, step.getParameters().getLast().getMode(),
                 "Allure did not receive the mode that displays the replacement verbatim");
     }
@@ -66,7 +66,7 @@ class PasswordMaskTest {
                 new Parameter().setName("token").setValue("Jn5-vole-ü").setMode(Parameter.Mode.HIDDEN)
         ));
         TestResult result = new TestResult().setSteps(List.of(new StepResult().setSteps(List.of(nested))));
-        new PasswordMask().beforeTestWrite(result);
+        new SecretRedaction().beforeTestWrite(result);
         assertEquals(List.of(), nested.getParameters(), "The hidden parameter was not omitted");
     }
 
@@ -77,7 +77,7 @@ class PasswordMaskTest {
                 new Parameter().setName("token").setValue("Yf4-tern-ø").setMode(Parameter.Mode.HIDDEN)
         ));
         TestResult result = new TestResult().setSteps(List.of(step));
-        new PasswordMask().beforeTestWrite(result);
+        new SecretRedaction().beforeTestWrite(result);
         assertEquals("Use token ******", step.getName(), "The hidden value was not redacted in the step name");
     }
 
@@ -87,7 +87,7 @@ class PasswordMaskTest {
         Parameter parameter = new Parameter().setName("password").setValue("Rd8-moth-ï")
                 .setMode(Parameter.Mode.DEFAULT);
         TestResult result = new TestResult().setSteps(List.of(new StepResult().setParameters(List.of(parameter))));
-        new PasswordMask().beforeTestWrite(result);
+        new SecretRedaction().beforeTestWrite(result);
         assertEquals("Rd8-moth-ï", parameter.getValue(), "The default mode parameter was not kept");
     }
 
@@ -95,7 +95,7 @@ class PasswordMaskTest {
     @DisplayName("Keeps the value of another parameter")
     void shouldKeepValueOfOtherParameter() {
         TestResult result = new TestResult().setSteps(List.of(login("Vx2-lynx-ß")));
-        new PasswordMask().beforeTestWrite(result);
+        new SecretRedaction().beforeTestWrite(result);
         assertEquals(
                 "walrus-31",
                 result.getSteps().getFirst().getParameters().getFirst().getValue(),
@@ -109,7 +109,7 @@ class PasswordMaskTest {
         TestResult result = new TestResult().setSteps(List.of(
                 login("Kd9-ibex-ø").setSteps(List.of(new StepResult().setName("Fill Kd9-ibex-ø with <redacted>")))
         ));
-        new PasswordMask().beforeTestWrite(result);
+        new SecretRedaction().beforeTestWrite(result);
         assertEquals(
                 "Fill ****** with <redacted>",
                 result.getSteps().getFirst().getSteps().getFirst().getName(),
@@ -123,7 +123,7 @@ class PasswordMaskTest {
         TestResult result = new TestResult()
                 .setSteps(List.of(login("Mw4-newt-é")))
                 .setStatusDetails(new StatusDetails().setMessage("Timeout in fill(\"Mw4-newt-é\")"));
-        new PasswordMask().beforeTestWrite(result);
+        new SecretRedaction().beforeTestWrite(result);
         assertEquals(
                 "Timeout in fill(\"******\")",
                 result.getStatusDetails().getMessage(),
@@ -137,7 +137,7 @@ class PasswordMaskTest {
         TestResult result = new TestResult().setSteps(List.of(
                 login("Ht6-seal-ü").setStatusDetails(new StatusDetails().setTrace("call log: Ht6-seal-ü"))
         ));
-        new PasswordMask().beforeTestWrite(result);
+        new SecretRedaction().beforeTestWrite(result);
         assertEquals(
                 "call log: ******",
                 result.getSteps().getFirst().getStatusDetails().getTrace(),
@@ -151,7 +151,7 @@ class PasswordMaskTest {
         TestResultContainer container = new TestResultContainer()
                 .setBefores(List.of(new FixtureResult().setSteps(List.of(login("Pn3-hare-å")))))
                 .setAfters(List.of(new FixtureResult().setSteps(List.of(new StepResult().setName("Forget Pn3-hare-å")))));
-        new PasswordMask().beforeContainerWrite(container);
+        new SecretRedaction().beforeContainerWrite(container);
         assertEquals(
                 "Forget ******",
                 container.getAfters().getFirst().getSteps().getFirst().getName(),
@@ -164,7 +164,7 @@ class PasswordMaskTest {
     void shouldBeRegisteredInLifecycle() {
         List<TestResult> results = new ArrayList<>();
         AllureLifecycle lifecycle = new AllureLifecycle(writer(results));
-        AllureExternalKey key = AllureExternalKey.random(PasswordMaskTest.class);
+        AllureExternalKey key = AllureExternalKey.random(SecretRedactionTest.class);
         lifecycle.scheduleTest(key, new TestResult().setUuid(UUID.randomUUID().toString()).setName("probe"));
         lifecycle.startTest(key);
         lifecycle.logStep(login("Bc8-mole-ñ"));
@@ -194,7 +194,7 @@ class PasswordMaskTest {
             });
         });
         AllureLifecycle lifecycle = new AllureLifecycle(new FileSystemResultsWriter(directory));
-        AllureExternalKey key = AllureExternalKey.random(PasswordMaskTest.class);
+        AllureExternalKey key = AllureExternalKey.random(SecretRedactionTest.class);
         lifecycle.scheduleTest(key, probe);
         lifecycle.startTest(key);
         lifecycle.stopTest(key);
@@ -213,8 +213,8 @@ class PasswordMaskTest {
     @DisplayName("Masks a fixture step parameter when Allure writes its container")
     void shouldMaskParameterInWrittenContainer(@TempDir Path directory) throws IOException {
         AllureLifecycle lifecycle = new AllureLifecycle(new FileSystemResultsWriter(directory));
-        AllureExternalKey scope = AllureExternalKey.random(PasswordMaskTest.class);
-        AllureExternalKey fixture = AllureExternalKey.random(PasswordMaskTest.class);
+        AllureExternalKey scope = AllureExternalKey.random(SecretRedactionTest.class);
+        AllureExternalKey fixture = AllureExternalKey.random(SecretRedactionTest.class);
         lifecycle.registerScope(scope);
         lifecycle.startBeforeFixture(scope, fixture, new FixtureResult().setName("Prepare login"));
         lifecycle.logStep(login("Vr7-grouse-å"));

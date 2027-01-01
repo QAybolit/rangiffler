@@ -21,7 +21,7 @@ import java.util.stream.Stream;
 /**
  * Redacts protected step arguments before Allure writes a test result or fixture container.
  */
-public final class PasswordMask implements TestLifecycleListener, ContainerLifecycleListener {
+public final class SecretRedaction implements TestLifecycleListener, ContainerLifecycleListener {
 
     private static final String MASK = "******";
 
