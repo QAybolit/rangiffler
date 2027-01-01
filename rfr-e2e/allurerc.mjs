@@ -23,6 +23,7 @@ const networkError = /\b(?:ERR_(?:CONNECTION_(?:REFUSED|RESET|CLOSED|TIMED_OUT)|
 
 export default {
     name: "Rangiffler E2E",
+    resultsDir: results,
     historyPath: resolve(here, ".allure/history.jsonl"),
     historyLimit: 10,
     categories: {

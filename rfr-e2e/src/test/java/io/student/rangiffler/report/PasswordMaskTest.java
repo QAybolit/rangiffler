@@ -24,6 +24,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -34,6 +35,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  */
 @DisplayName("PasswordMask hides passwords in Allure results")
 class PasswordMaskTest {
+
+    private static final String ANNOTATED_STEP = "Record annotated arguments";
 
     @Test
     @DisplayName("Hides the value of a password parameter of a step")
@@ -179,8 +182,17 @@ class PasswordMaskTest {
     void shouldWriteProtectedAnnotatedParameters(@TempDir Path directory) throws IOException {
         String uuid = UUID.randomUUID().toString();
         TestResult probe = new TestResult().setUuid(uuid).setName("Annotated arguments probe");
-        annotatedStep("Xh8-shark-ß", "Gm3-crane-ï");
-        Allure.getLifecycle().updateTest(result -> probe.getSteps().add(result.getSteps().removeLast()));
+        Allure.step("Capture the annotated step", () -> {
+            annotatedStep("Xh8-shark-ß", "Gm3-crane-ï");
+            Allure.getLifecycle().updateStep(parent -> {
+                StepResult step = parent.getSteps().stream()
+                        .filter(child -> ANNOTATED_STEP.equals(child.getName()))
+                        .findFirst()
+                        .orElseThrow(() -> new AssertionError("Allure did not record the annotated step"));
+                parent.getSteps().remove(step);
+                probe.getSteps().add(step);
+            });
+        });
         AllureLifecycle lifecycle = new AllureLifecycle(new FileSystemResultsWriter(directory));
         AllureExternalKey key = AllureExternalKey.random(PasswordMaskTest.class);
         lifecycle.scheduleTest(key, probe);
@@ -188,10 +200,11 @@ class PasswordMaskTest {
         lifecycle.stopTest(key);
         lifecycle.writeTest(key);
         assertEquals(
-                List.of("******"),
+                List.of(Map.entry("passcode", "******")),
                 new JsonMapper().readTree(Files.readString(directory.resolve(uuid + "-result.json")))
                         .path("steps").path(0).path("parameters").valueStream()
-                        .map(parameter -> parameter.path("value").asString()).toList(),
+                        .map(parameter -> Map.entry(parameter.path("name").asString(), parameter.path("value").asString()))
+                        .toList(),
                 "The annotated arguments were not protected in the written result"
         );
     }
@@ -220,7 +233,7 @@ class PasswordMaskTest {
         }
     }
 
-    @Step("Record annotated arguments")
+    @Step(ANNOTATED_STEP)
     private static void annotatedStep(
             @Param(mode = Parameter.Mode.MASKED) String passcode,
             @Param(mode = Parameter.Mode.HIDDEN) String token

@@ -1,6 +1,7 @@
-import { mkdir, realpath, stat, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { mkdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const errorLimit = 200;
@@ -24,24 +25,77 @@ function describeError(error) {
     };
 }
 
-async function sourceLink(test, resultsDir, reportDir) {
+async function inputDirectories(entry, resultsDir) {
+    const args = process.argv.slice(2);
+    if (!["generate", "open", "serve"].includes(args[0])) {
+        return [resultsDir];
+    }
+
+    // Use the same parser and directory resolution as the installed Allure CLI.
+    const cli = createRequire(entry);
+    const manifest = cli.resolve("clipanion/package.json");
+    const clipanion = JSON.parse(await readFile(manifest, "utf8"));
+    const { Cli } = await import(pathToFileURL(resolve(dirname(manifest), clipanion.exports["."].import)).href);
+    const { GenerateCommand, OpenCommand } = await import(
+        pathToFileURL(join(dirname(entry), "commands/index.js")).href
+    );
+    const { resolveAndFindResultsDirs } = await import(
+        pathToFileURL(join(dirname(entry), "utils/resultsPatterns.js")).href
+    );
+    const command = Cli.from([GenerateCommand, OpenCommand]).process(args);
+    const { resultDirectories } = await resolveAndFindResultsDirs(
+        command.cwd ?? process.cwd(), command.resultsDir, resultsDir
+    );
+    return resultDirectories;
+}
+
+async function resultSource(test, directories) {
     const file = test.sourceMetadata?.metadata?.originalFileName;
     if (typeof file !== "string" || basename(file) !== file || !file.endsWith("-result.json")) {
+        return undefined;
+    }
+
+    const candidates = [];
+    for (const directory of directories) {
+        const source = join(directory, file);
+        try {
+            if ((await stat(source)).isFile()) {
+                candidates.push(source);
+            }
+        } catch (error) {
+            if (error.code !== "ENOENT" && error.code !== "ENOTDIR") {
+                throw error;
+            }
+        }
+    }
+    if (candidates.length <= 1) {
+        return candidates[0];
+    }
+
+    // A result file name can repeat across input directories, so match the ID used by the Allure store.
+    const matches = [];
+    for (const source of candidates) {
+        let raw;
+        try {
+            raw = JSON.parse(await readFile(source, "utf8"));
+        } catch (error) {
+            if (error instanceof SyntaxError || error.code === "ENOENT") {
+                continue;
+            }
+            throw error;
+        }
+        if (typeof raw?.uuid === "string" && createHash("md5").update(raw.uuid).digest("hex") === test.id) {
+            matches.push(source);
+        }
+    }
+    return matches.length === 1 ? matches[0] : undefined;
+}
+
+async function sourceLink(test, directories, reportDir) {
+    const source = await resultSource(test, directories);
+    if (!source) {
         return "source JSON unavailable";
     }
-
-    const source = join(resultsDir, file);
-    try {
-        if (!(await stat(source)).isFile()) {
-            return "source JSON unavailable";
-        }
-    } catch (error) {
-        if (error.code === "ENOENT" || error.code === "ENOTDIR") {
-            return "source JSON unavailable";
-        }
-        throw error;
-    }
-
     const path = relative(reportDir, source);
     const target = isAbsolute(path)
         ? pathToFileURL(source).href
@@ -72,7 +126,9 @@ export default class FailuresPlugin {
         }
 
         // Gradle installs Allure in its build directory, so resolve the API from the running CLI.
-        const cli = createRequire(await realpath(process.argv[1]));
+        const entry = await realpath(process.argv[1]);
+        const cli = createRequire(entry);
+        const directories = await inputDirectories(entry, this.resultsDir);
         const { extractErrorMatchingData, matchCategory } = await import(
             pathToFileURL(cli.resolve("@allurereport/core-api")).href
         );
@@ -90,7 +146,7 @@ export default class FailuresPlugin {
             }
 
             const name = markdown(test.fullName || test.name);
-            const link = await sourceLink(test, this.resultsDir, reportDir);
+            const link = await sourceLink(test, directories, reportDir);
             groups.get(key).lines.push(`- **${test.status}** ${name} · ${link}`);
         }
 
