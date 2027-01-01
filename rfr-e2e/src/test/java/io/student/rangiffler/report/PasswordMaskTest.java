@@ -1,0 +1,181 @@
+package io.student.rangiffler.report;
+
+import io.qameta.allure.AllureExternalKey;
+import io.qameta.allure.AllureLifecycle;
+import io.qameta.allure.AllureResultsWriter;
+import io.qameta.allure.model.FixtureResult;
+import io.qameta.allure.model.Parameter;
+import io.qameta.allure.model.StatusDetails;
+import io.qameta.allure.model.StepResult;
+import io.qameta.allure.model.TestResult;
+import io.qameta.allure.model.TestResultContainer;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+/**
+ * Checks on results built by hand that {@link PasswordMask} hides passwords before Allure writes them.
+ */
+@DisplayName("PasswordMask hides passwords in Allure results")
+class PasswordMaskTest {
+
+    @Test
+    @DisplayName("Hides the value of a password parameter of a step")
+    void shouldHideValueOfPasswordParameter() {
+        TestResult result = new TestResult().setSteps(List.of(login("Zq7-otter-α")));
+        new PasswordMask().beforeTestWrite(result);
+        assertEquals(
+                "******",
+                result.getSteps().getFirst().getParameters().getLast().getValue(),
+                "The password parameter was not hidden"
+        );
+    }
+
+    @Test
+    @DisplayName("Lets Allure display the replacement for a masked parameter")
+    void shouldKeepReplacementVisible() {
+        StepResult step = login("Qv6-mink-ö");
+        new PasswordMask().beforeTestWrite(new TestResult().setSteps(List.of(step)));
+        assertEquals(Parameter.Mode.DEFAULT, step.getParameters().getLast().getMode(),
+                "Allure did not receive the mode that displays the replacement verbatim");
+    }
+
+    @Test
+    @DisplayName("Omits a hidden parameter from a nested step")
+    void shouldOmitHiddenParameter() {
+        StepResult nested = new StepResult().setParameters(List.of(
+                new Parameter().setName("token").setValue("Jn5-vole-ü").setMode(Parameter.Mode.HIDDEN)
+        ));
+        TestResult result = new TestResult().setSteps(List.of(new StepResult().setSteps(List.of(nested))));
+        new PasswordMask().beforeTestWrite(result);
+        assertEquals(List.of(), nested.getParameters(), "The hidden parameter was not omitted");
+    }
+
+    @Test
+    @DisplayName("Keeps a password parameter with the default mode")
+    void shouldKeepDefaultModeParameter() {
+        Parameter parameter = new Parameter().setName("password").setValue("Rd8-moth-ï")
+                .setMode(Parameter.Mode.DEFAULT);
+        TestResult result = new TestResult().setSteps(List.of(new StepResult().setParameters(List.of(parameter))));
+        new PasswordMask().beforeTestWrite(result);
+        assertEquals("Rd8-moth-ï", parameter.getValue(), "The default mode parameter was not kept");
+    }
+
+    @Test
+    @DisplayName("Keeps the value of another parameter")
+    void shouldKeepValueOfOtherParameter() {
+        TestResult result = new TestResult().setSteps(List.of(login("Vx2-lynx-ß")));
+        new PasswordMask().beforeTestWrite(result);
+        assertEquals(
+                "walrus-31",
+                result.getSteps().getFirst().getParameters().getFirst().getValue(),
+                "The username was not kept"
+        );
+    }
+
+    @Test
+    @DisplayName("Hides the password in the name of a nested step")
+    void shouldHidePasswordInNameOfNestedStep() {
+        TestResult result = new TestResult().setSteps(List.of(
+                login("Kd9-ibex-ø").setSteps(List.of(new StepResult().setName("Fill Kd9-ibex-ø with <redacted>")))
+        ));
+        new PasswordMask().beforeTestWrite(result);
+        assertEquals(
+                "Fill ****** with <redacted>",
+                result.getSteps().getFirst().getSteps().getFirst().getName(),
+                "The password was not hidden in the step name"
+        );
+    }
+
+    @Test
+    @DisplayName("Hides the password in the message of the failure of the test")
+    void shouldHidePasswordInFailureMessage() {
+        TestResult result = new TestResult()
+                .setSteps(List.of(login("Mw4-newt-é")))
+                .setStatusDetails(new StatusDetails().setMessage("Timeout in fill(\"Mw4-newt-é\")"));
+        new PasswordMask().beforeTestWrite(result);
+        assertEquals(
+                "Timeout in fill(\"******\")",
+                result.getStatusDetails().getMessage(),
+                "The password was not hidden in the message"
+        );
+    }
+
+    @Test
+    @DisplayName("Hides the password in the trace of the failure of a step")
+    void shouldHidePasswordInTraceOfStep() {
+        TestResult result = new TestResult().setSteps(List.of(
+                login("Ht6-seal-ü").setStatusDetails(new StatusDetails().setTrace("call log: Ht6-seal-ü"))
+        ));
+        new PasswordMask().beforeTestWrite(result);
+        assertEquals(
+                "call log: ******",
+                result.getSteps().getFirst().getStatusDetails().getTrace(),
+                "The password was not hidden in the trace"
+        );
+    }
+
+    @Test
+    @DisplayName("Hides the password in an after fixture known from a before fixture")
+    void shouldHidePasswordAcrossFixtures() {
+        TestResultContainer container = new TestResultContainer()
+                .setBefores(List.of(new FixtureResult().setSteps(List.of(login("Pn3-hare-å")))))
+                .setAfters(List.of(new FixtureResult().setSteps(List.of(new StepResult().setName("Forget Pn3-hare-å")))));
+        new PasswordMask().beforeContainerWrite(container);
+        assertEquals(
+                "Forget ******",
+                container.getAfters().getFirst().getSteps().getFirst().getName(),
+                "The password was not hidden in the after fixture"
+        );
+    }
+
+    @Test
+    @DisplayName("Is registered in an Allure lifecycle as a listener")
+    void shouldBeRegisteredInLifecycle() {
+        List<TestResult> results = new ArrayList<>();
+        AllureLifecycle lifecycle = new AllureLifecycle(writer(results));
+        AllureExternalKey key = AllureExternalKey.random(PasswordMaskTest.class);
+        lifecycle.scheduleTest(key, new TestResult().setUuid(UUID.randomUUID().toString()).setName("probe"));
+        lifecycle.startTest(key);
+        lifecycle.logStep(login("Bc8-mole-ñ"));
+        lifecycle.stopTest(key);
+        lifecycle.writeTest(key);
+        assertEquals(
+                "******",
+                results.getFirst().getSteps().getFirst().getParameters().getLast().getValue(),
+                "The listener was not applied to a written result"
+        );
+    }
+
+    private static StepResult login(String password) {
+        return new StepResult()
+                .setName("Login as 'walrus-31'")
+                .setParameters(List.of(
+                        new Parameter().setName("username").setValue("walrus-31"),
+                        new Parameter().setName("passcode").setValue(password).setMode(Parameter.Mode.MASKED)
+                ));
+    }
+
+    private static AllureResultsWriter writer(List<TestResult> results) {
+        return new AllureResultsWriter() {
+            @Override
+            public void write(TestResult result) {
+                results.add(result);
+            }
+
+            @Override
+            public void write(TestResultContainer container) {
+            }
+
+            @Override
+            public void write(String source, InputStream attachment) {
+            }
+        };
+    }
+}
