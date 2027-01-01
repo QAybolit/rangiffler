@@ -59,6 +59,18 @@ SuiteExtension — интерфейс расширения, которое ср�
 
 SuiteExtensionTest проверяет это через EngineTestKit, не опираясь на реализацию интерфейса (тег extension, MySQL не нужен).
 
+### Категории ошибок Allure
+
+В `allurerc.mjs` категории проверяются по порядку. Allure выбирает первую подходящую категорию.
+
+| Категория | Условия |
+| --- | --- |
+| `visual` | Статус `failed` или `broken` и `ScreenshotMismatchError` в стеке |
+| `stand` | Статус `failed` или `broken` и ошибка готовности стенда, сети или соединения с MySQL |
+| `data` | Статус `broken` и `BadSqlGrammarException`, `SQLSyntaxErrorException` или `DataIntegrityViolationException` в стеке |
+
+`stand` стоит перед `data`, чтобы недоступная MySQL относилась к стенду. Ошибки, которые не подходят ни под одно правило, остаются без категории.
+
 ### Маскирование паролей в Allure
 
 Параметры паролей в методах Page Objects и UI-потоков помечаются `@Param(mode = Parameter.Mode.MASKED)`. Например, в `LoginPage.login` и `RegisterPage.fillForm` пароль и его подтверждение скрываются в отчёте как `******`. В тексте `@Step` пароль указывать не нужно.
