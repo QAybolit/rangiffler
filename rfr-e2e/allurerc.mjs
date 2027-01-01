@@ -47,6 +47,13 @@ export default {
                     },
                 ],
             },
+            {
+                name: "data",
+                matchers: {
+                    statuses: ["broken"],
+                    trace: /BadSqlGrammarException|SQLSyntaxErrorException|DataIntegrityViolationException/,
+                },
+            },
         ],
     },
     variables,
