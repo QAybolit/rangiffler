@@ -1,8 +1,12 @@
 package io.student.rangiffler.report;
 
+import io.qameta.allure.Allure;
 import io.qameta.allure.AllureExternalKey;
 import io.qameta.allure.AllureLifecycle;
 import io.qameta.allure.AllureResultsWriter;
+import io.qameta.allure.FileSystemResultsWriter;
+import io.qameta.allure.Param;
+import io.qameta.allure.Step;
 import io.qameta.allure.model.FixtureResult;
 import io.qameta.allure.model.Parameter;
 import io.qameta.allure.model.StatusDetails;
@@ -11,16 +15,22 @@ import io.qameta.allure.model.TestResult;
 import io.qameta.allure.model.TestResultContainer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.json.JsonMapper;
 
+import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Checks on results built by hand that {@link PasswordMask} hides passwords before Allure writes them.
+ * Checks that {@link PasswordMask} hides protected arguments before Allure writes them.
  */
 @DisplayName("PasswordMask hides passwords in Allure results")
 class PasswordMaskTest {
@@ -55,6 +65,17 @@ class PasswordMaskTest {
         TestResult result = new TestResult().setSteps(List.of(new StepResult().setSteps(List.of(nested))));
         new PasswordMask().beforeTestWrite(result);
         assertEquals(List.of(), nested.getParameters(), "The hidden parameter was not omitted");
+    }
+
+    @Test
+    @DisplayName("Redacts a copy of a hidden parameter in the step name")
+    void shouldRedactHiddenValueInStepName() {
+        StepResult step = new StepResult().setName("Use token Yf4-tern-ø").setParameters(List.of(
+                new Parameter().setName("token").setValue("Yf4-tern-ø").setMode(Parameter.Mode.HIDDEN)
+        ));
+        TestResult result = new TestResult().setSteps(List.of(step));
+        new PasswordMask().beforeTestWrite(result);
+        assertEquals("Use token ******", step.getName(), "The hidden value was not redacted in the step name");
     }
 
     @Test
@@ -151,6 +172,59 @@ class PasswordMaskTest {
                 results.getFirst().getSteps().getFirst().getParameters().getLast().getValue(),
                 "The listener was not applied to a written result"
         );
+    }
+
+    @Test
+    @DisplayName("Writes a masked value and omits a hidden value from an annotated step in JSON")
+    void shouldWriteProtectedAnnotatedParameters(@TempDir Path directory) throws IOException {
+        String uuid = UUID.randomUUID().toString();
+        TestResult probe = new TestResult().setUuid(uuid).setName("Annotated arguments probe");
+        annotatedStep("Xh8-shark-ß", "Gm3-crane-ï");
+        Allure.getLifecycle().updateTest(result -> probe.getSteps().add(result.getSteps().removeLast()));
+        AllureLifecycle lifecycle = new AllureLifecycle(new FileSystemResultsWriter(directory));
+        AllureExternalKey key = AllureExternalKey.random(PasswordMaskTest.class);
+        lifecycle.scheduleTest(key, probe);
+        lifecycle.startTest(key);
+        lifecycle.stopTest(key);
+        lifecycle.writeTest(key);
+        assertEquals(
+                List.of("******"),
+                new JsonMapper().readTree(Files.readString(directory.resolve(uuid + "-result.json")))
+                        .path("steps").path(0).path("parameters").valueStream()
+                        .map(parameter -> parameter.path("value").asString()).toList(),
+                "The annotated arguments were not protected in the written result"
+        );
+    }
+
+    @Test
+    @DisplayName("Masks a fixture step parameter when Allure writes its container")
+    void shouldMaskParameterInWrittenContainer(@TempDir Path directory) throws IOException {
+        AllureLifecycle lifecycle = new AllureLifecycle(new FileSystemResultsWriter(directory));
+        AllureExternalKey scope = AllureExternalKey.random(PasswordMaskTest.class);
+        AllureExternalKey fixture = AllureExternalKey.random(PasswordMaskTest.class);
+        lifecycle.registerScope(scope);
+        lifecycle.startBeforeFixture(scope, fixture, new FixtureResult().setName("Prepare login"));
+        lifecycle.logStep(login("Vr7-grouse-å"));
+        lifecycle.stopFixture(fixture);
+        lifecycle.writeScope(scope);
+        try (Stream<Path> files = Files.list(directory)) {
+            Path container = files.filter(path -> path.getFileName().toString().endsWith("-container.json"))
+                    .findFirst().orElseThrow();
+            assertEquals(
+                    "******",
+                    new JsonMapper().readTree(Files.readString(container))
+                            .path("befores").path(0).path("steps").path(0).path("parameters").path(1)
+                            .path("value").asString(),
+                    "The fixture parameter was not masked in the written container"
+            );
+        }
+    }
+
+    @Step("Record annotated arguments")
+    private static void annotatedStep(
+            @Param(mode = Parameter.Mode.MASKED) String passcode,
+            @Param(mode = Parameter.Mode.HIDDEN) String token
+    ) {
     }
 
     private static StepResult login(String password) {
