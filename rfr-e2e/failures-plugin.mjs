@@ -6,12 +6,6 @@ import { pathToFileURL } from "node:url";
 
 const errorLimit = 200;
 
-function statusLabel(status) {
-    return status === "broken"
-        ? '🟡 **<span style="color: #d29922">broken</span>**'
-        : '🔴 **<span style="color: #d73a49">failed</span>**';
-}
-
 function markdown(text) {
     return text.replace(/\s+/g, " ").trim().replace(/[\\`*_\[\]<>]/g, "\\$&");
 }
@@ -39,15 +33,14 @@ async function inputDirectories(entry, resultsDir) {
 
     // Use the same parser and directory resolution as the installed Allure CLI.
     const cli = createRequire(entry);
-    const modules = dirname(cli.resolve("allure"));
     const manifest = cli.resolve("clipanion/package.json");
     const clipanion = JSON.parse(await readFile(manifest, "utf8"));
     const { Cli } = await import(pathToFileURL(resolve(dirname(manifest), clipanion.exports["."].import)).href);
     const { GenerateCommand, OpenCommand } = await import(
-        pathToFileURL(join(modules, "commands/index.js")).href
+        pathToFileURL(join(dirname(entry), "commands/index.js")).href
     );
     const { resolveAndFindResultsDirs } = await import(
-        pathToFileURL(join(modules, "utils/resultsPatterns.js")).href
+        pathToFileURL(join(dirname(entry), "utils/resultsPatterns.js")).href
     );
     const command = Cli.from([GenerateCommand, OpenCommand]).process(args);
     const { resultDirectories } = await resolveAndFindResultsDirs(
@@ -126,17 +119,7 @@ export default class FailuresPlugin {
             includeRetries: false,
             filter: ({ status }) => status === "failed" || status === "broken",
         });
-        const heading = [
-            "# Failures",
-            `**Total failures** · ${tests.length}`,
-            [
-                "| Status | Count |",
-                "| :--- | ---: |",
-                ...["failed", "broken"].map(status =>
-                    `| ${statusLabel(status)} | ${tests.filter(test => test.status === status).length} |`
-                ),
-            ].join("\n"),
-        ];
+        const heading = ["# Failures", `**Total failures** · ${tests.length}`];
         if (tests.length === 0) {
             await writeFile(index, [...heading, "No failed or broken tests."].join("\n\n") + "\n", "utf8");
             return;
@@ -164,7 +147,7 @@ export default class FailuresPlugin {
 
             const name = markdown(test.fullName || test.name);
             const link = await sourceLink(test, directories, reportDir);
-            groups.get(key).lines.push(`- ${statusLabel(test.status)} ${name} · ${link}`);
+            groups.get(key).lines.push(`- **${test.status}** ${name} · ${link}`);
         }
 
         const sections = [...entries]
