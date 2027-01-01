@@ -30,7 +30,7 @@ public final class LoginPage {
     }
 
     @Step("Login as '{username}'")
-    public MyTravelsPage login(String username, @Param String password) {
+    public MyTravelsPage login(String username, @Param(mode = Parameter.Mode.MASKED) String password) {
         usernameInput.fill(username);
         passwordInput.fill(password);
         signInButton.click();
