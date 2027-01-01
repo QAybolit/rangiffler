@@ -1,6 +1,6 @@
 insert into `friendship` (id, requester_id, addressee_id, status, created_at, responded_at)
 select UUID_TO_BIN(UUID(), true),
-       requester.idd,
+       requester.id,
        addressee.id,
        :status,
        now(6),
