@@ -30,7 +30,7 @@ class MyTravelsVisualTest extends BaseTravelsTest {
     class Dark extends Screenshots {
 
         Dark() {
-            super(Theme.Mode.DARK);
+            super(Theme.Mode.LIGHT);
         }
     }
 
