@@ -110,10 +110,34 @@ async function sourceLink(test, directories, reportDir) {
     return `[JSON](<${target}>)`;
 }
 
+async function knownIssues(tests, store, links, directories, reportDir) {
+    const groups = new Map();
+    for (const test of tests) {
+        const issue = await store.resolutionIssueByTestResultId(test.id);
+        const template = issue && links?.[issue.type];
+        const label = template?.urlTemplate
+            ? `[${markdown((template.nameTemplate ?? "Issue #%s").replace("%s", issue.id))}](<${template.urlTemplate.replace("%s", encodeURIComponent(issue.id))}>)`
+            : markdown(test.resolution);
+        if (!groups.has(label)) {
+            groups.set(label, []);
+        }
+        groups.get(label).push(
+            `- ${statusLabel(test.status)} ${markdown(test.fullName || test.name)} · ${await sourceLink(test, directories, reportDir)}`
+        );
+    }
+    return tests.length === 0 ? [] : [
+        `## Известные проблемы (${tests.length})`,
+        ...[...groups].sort(([a], [b]) => a.localeCompare(b)).map(([label, lines]) =>
+            [`### ${label} (${lines.length})`, "", ...lines.sort()].join("\n")
+        ),
+    ];
+}
+
 /** Builds a compact index of final failures using the same categorization as the Allure report. */
 export default class FailuresPlugin {
-    constructor({ resultsDir }) {
+    constructor({ resultsDir, resolutionLinks }) {
         this.resultsDir = resolve(resultsDir);
+        this.resolutionLinks = resolutionLinks;
     }
 
     /** Writes links to the original test results alongside the generated report. */
@@ -122,13 +146,15 @@ export default class FailuresPlugin {
         const index = join(reportDir, "failures.md");
         // A second report subdirectory would prevent Allure from flattening the Awesome report.
         await mkdir(reportDir, { recursive: true });
-        const tests = await store.allTestResults({
+        const failures = await store.allTestResults({
             includeRetries: false,
             filter: ({ status }) => status === "failed" || status === "broken",
         });
+        const tests = failures.filter(test => !test.resolution);
+        const known = failures.filter(test => test.resolution);
         const heading = [
             "# Failures",
-            `**Total failures** · ${tests.length}`,
+            `**New failures** · ${tests.length}`,
             [
                 "| Status | Count |",
                 "| :--- | ---: |",
@@ -137,7 +163,7 @@ export default class FailuresPlugin {
                 ),
             ].join("\n"),
         ];
-        if (tests.length === 0) {
+        if (failures.length === 0) {
             await writeFile(index, [...heading, "No failed or broken tests."].join("\n\n") + "\n", "utf8");
             return;
         }
@@ -177,6 +203,11 @@ export default class FailuresPlugin {
                 );
                 return [`## ${markdown(category)} (${count})`, ...subsections].join("\n\n");
             });
-        await writeFile(index, [...heading, ...sections].join("\n\n") + "\n", "utf8");
+        await writeFile(
+            index,
+            [...heading, ...sections, ...await knownIssues(known, store, this.resolutionLinks, directories, reportDir)]
+                .join("\n\n") + "\n",
+            "utf8"
+        );
     }
 }

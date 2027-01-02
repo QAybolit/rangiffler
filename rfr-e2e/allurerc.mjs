@@ -19,6 +19,12 @@ const variables = existsSync(file)
     : {};
 
 const failures = ["failed", "broken"];
+const resolutionLinks = {
+    github: {
+        nameTemplate: "GitHub issue #%s",
+        urlTemplate: "https://github.com/QAybolit/rangiffler/issues/%s",
+    },
+};
 const networkError = /\b(?:ERR_(?:CONNECTION_(?:REFUSED|RESET|CLOSED|TIMED_OUT)|ADDRESS_UNREACHABLE|NAME_NOT_RESOLVED|INTERNET_DISCONNECTED|TIMED_OUT)|ECONN(?:REFUSED|RESET)|ETIMEDOUT|ENOTFOUND)\b/;
 
 export default {
@@ -26,6 +32,20 @@ export default {
     resultsDir: results,
     historyPath: resolve(here, ".allure/history.jsonl"),
     historyLimit: 10,
+    resolutions: {
+        knownIssuesPath: resolve(here, "build/known-issues.json"),
+        links: resolutionLinks,
+        rules: [
+            {
+                resolution: "issue",
+                issue: { id: "9", type: "github" },
+                testCaseId: [
+                    "[engine:junit-jupiter]/[class:io.student.rangiffler.test.travels.PhotoDeletionTest]/[method:shouldDeletePhoto(io.student.rangiffler.data.TestUser)]",
+                ],
+                messageRegexp: String.raw`The feed lists a photo that must be absent: \[Амстердам!\]`,
+            },
+        ],
+    },
     categories: {
         rules: [
             {
@@ -72,7 +92,7 @@ export default {
         },
         failures: {
             import: fileURLToPath(new URL("./failures-plugin.mjs", import.meta.url)),
-            options: { resultsDir: results },
+            options: { resultsDir: results, resolutionLinks },
         },
     },
 };
