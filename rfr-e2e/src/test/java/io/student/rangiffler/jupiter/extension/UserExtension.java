@@ -1,6 +1,8 @@
 package io.student.rangiffler.jupiter.extension;
 
+import io.qameta.allure.junitplatform.AllureJunitPlatform;
 import io.student.rangiffler.data.TestUser;
+import io.student.rangiffler.data.fixture.AllureUserFixture;
 import io.student.rangiffler.data.fixture.UserFixture;
 import io.student.rangiffler.data.UserRequest;
 import io.student.rangiffler.data.UserSession;
@@ -40,7 +42,7 @@ public final class UserExtension implements BeforeEachCallback, AfterEachCallbac
             List<UserFixture> fixtures = new ArrayList<>();
             context.getStore(NAMESPACE).put(context.getUniqueId(), fixtures);
             for (UserRequest request : requested) {
-                fixtures.add(request.fixture());
+                fixtures.add(AllureUserFixture.create(AllureJunitPlatform.scopeKey(context.getUniqueId()), request::fixture));
             }
         }
     }

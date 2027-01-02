@@ -14,16 +14,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * Checks that {@link SessionFixture} removes the stubs of its context before it closes the context, using a fake browser context that records the calls.
+ * Checks that {@link BrowserSessionFixture} removes the stubs of its context before it closes the context, using a fake browser context that records the calls.
  */
-@DisplayName("SessionFixture owns an additional browser context and its stubs")
-class SessionFixtureTest {
+@DisplayName("BrowserSessionFixture owns an additional browser context and its stubs")
+class BrowserSessionFixtureTest {
 
     @Test
     @DisplayName("Removes from the context the handler its stubs registered")
     void shouldRemoveHandlerOfStubs() {
         List<List<Object>> calls = new ArrayList<>();
-        SessionFixture fixture = SessionFixture.create(context(calls, () -> {
+        BrowserSessionFixture fixture = opened(context(calls, () -> {
         }));
         fixture.stubs();
         fixture.close();
@@ -34,7 +34,7 @@ class SessionFixtureTest {
     @DisplayName("Removes the stubs before it closes the context")
     void shouldRemoveStubsBeforeClosingContext() {
         List<List<Object>> calls = new ArrayList<>();
-        SessionFixture fixture = SessionFixture.create(context(calls, () -> {
+        BrowserSessionFixture fixture = opened(context(calls, () -> {
         }));
         fixture.stubs();
         fixture.close();
@@ -45,7 +45,7 @@ class SessionFixtureTest {
     @DisplayName("Closes the context when its stubs cannot be removed")
     void shouldCloseContextWhenStubsCannotBeRemoved() {
         List<List<Object>> calls = new ArrayList<>();
-        SessionFixture fixture = SessionFixture.create(context(calls, () -> {
+        BrowserSessionFixture fixture = opened(context(calls, () -> {
             throw new IllegalStateException("The route cannot be removed");
         }));
         fixture.stubs();
@@ -60,7 +60,7 @@ class SessionFixtureTest {
     @DisplayName("Watches the context only once however often the stubs are asked for")
     void shouldCreateStubsOnce() {
         List<List<Object>> calls = new ArrayList<>();
-        SessionFixture fixture = SessionFixture.create(context(calls, () -> {
+        BrowserSessionFixture fixture = opened(context(calls, () -> {
         }));
         fixture.stubs();
         fixture.stubs();
@@ -71,9 +71,15 @@ class SessionFixtureTest {
     @DisplayName("Only closes the context when nobody asked for the stubs")
     void shouldOnlyCloseContextWithoutStubs() {
         List<List<Object>> calls = new ArrayList<>();
-        SessionFixture.create(context(calls, () -> {
+        opened(context(calls, () -> {
         })).close();
         assertEquals(List.of("newPage", "close"), names(calls), "A context without stubs was not simply closed");
+    }
+
+    private static BrowserSessionFixture opened(BrowserContext context) {
+        BrowserSessionFixture fixture = new BrowserSessionFixture(() -> context);
+        fixture.create();
+        return fixture;
     }
 
     private static List<Object> names(List<List<Object>> calls) {

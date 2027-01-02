@@ -32,9 +32,6 @@ dist/
 .DS_Store
 Thumbs.db
 
-# Local agent notes
-AGENTS.md
-
 .playwright-mcp/
 
 .claude/settings.local.json

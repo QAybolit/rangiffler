@@ -59,6 +59,24 @@ SuiteExtension — интерфейс расширения, которое ср�
 
 SuiteExtensionTest проверяет это через EngineTestKit, не опираясь на реализацию интерфейса (тег extension, MySQL не нужен).
 
+### Категории ошибок Allure
+
+В `allurerc.mjs` категории проверяются по порядку. Allure выбирает первую подходящую категорию.
+
+| Категория | Условия |
+| --- | --- |
+| `visual` | Статус `failed` или `broken` и `ScreenshotMismatchError` в стеке |
+| `stand` | Статус `failed` или `broken` и ошибка готовности стенда, сети или соединения с MySQL |
+| `data` | Статус `broken` и `BadSqlGrammarException`, `SQLSyntaxErrorException` или `DataIntegrityViolationException` в стеке |
+
+`stand` стоит перед `data`, чтобы недоступная MySQL относилась к стенду. Ошибки, которые не подходят ни под одно правило, остаются без категории.
+
+### Маскирование паролей в Allure
+
+Параметры паролей в методах Page Objects и UI-потоков помечаются `@Param(mode = Parameter.Mode.MASKED)`. Например, в `LoginPage.login` и `RegisterPage.fillForm` пароль и его подтверждение скрываются в отчёте как `******`. В тексте `@Step` пароль указывать не нужно.
+
+Перед записью результата или контейнера фикстур `SecretRedaction` заменяет копии защищённых значений в названиях шагов, параметрах и деталях ошибок на `******`. Параметры с `Parameter.Mode.HIDDEN` удаляются из списка параметров шага. Содержимое вложений остаётся без изменений, поэтому пароли нельзя записывать во вложения.
+
 ### Окружение в отчёте Allure
 
 AllureEnvironmentExtension (SuiteExtension) применяется только к классам с тегом ui (SuiteExtension.appliesTo), поэтому прогон без UI-тестов, например :rfr-e2e:test, не пишет файл и не подключается к MySQL. В afterSuite он пишет environment.properties в каталог результатов Allure: frontUrl, authUrl, apiUrl, dbUrl, browser, headless, commit и текущую версию миграций каждой схемы из Flyway (authSchemaVersion, apiSchemaVersion). Каталог задаёт системное свойство allure.results.directory, по умолчанию build/allure-results (в каталоге модуля), туда пишет и адаптер Allure. Если версию схемы прочитать нельзя, например MySQL выключена, в файле стоит unavailable; версии читаются отдельным подключением с таймаутом соединения 2 секунды, поэтому конец прогона не зависает. Сбой записи файла печатается в поток ошибок и прогон не роняет: файл нужен только для отчёта. Файл пишется атомарно, поэтому параллельные процессы не оставят недописанный.
@@ -100,6 +118,6 @@ MigrationCheckExtension перед всеми тестами сравнивае�
 
 ## Агент
 
-Page Objects пишет Claude Code по skill rfr-page-objects; UI исследуется через Playwright MCP (.mcp.json).
+Для Page Objects Codex использует навык `rfr-page-objects`, для исследования UI — Playwright MCP (`.codex/config.toml`).
 
 Доказательство корректности теста - запуск gradle таски.

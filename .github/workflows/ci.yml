@@ -43,8 +43,14 @@ jobs:
               - 'rfr-api/**'
             e2e:
               - 'rfr-e2e/**'
+              - 'scripts/**'
             frontend:
               - 'rfr-gql-client/**'
+      - uses: actions/checkout@v4
+        if: steps.filter.outputs.ci == 'true' || steps.filter.outputs.e2e == 'true'
+      - name: Test the Allure resolution check
+        if: steps.filter.outputs.ci == 'true' || steps.filter.outputs.e2e == 'true'
+        run: python3 -m unittest discover -s scripts -p 'test_check_e2e_resolutions.py'
 
   backend:
     needs: changes
@@ -154,9 +160,26 @@ jobs:
           done
           mysql -h 127.0.0.1 -uroot < scripts/static-users.sql
       - name: Wait for the stand and run UI tests
+        id: e2e
         env:
           RFR_STAND_TIMEOUT: 240
-        run: ./gradlew :rfr-e2e:e2e
+        run: ./gradlew :rfr-e2e:e2e -PciAllowKnownIssues=true
+      - name: Generate Allure report
+        if: always() && steps.e2e.outcome != 'skipped' && hashFiles('rfr-e2e/build/allure-results/*-result.json') != ''
+        run: ./gradlew :rfr-e2e:allureReport
+      - name: Check failures against Allure resolutions
+        run: >-
+          python3 scripts/check_e2e_resolutions.py
+          rfr-e2e/build/reports/allure-report/allureReport
+          rfr-e2e/build/test-results/e2e
+      - name: Upload Allure report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: rfr-e2e/build/reports/allure-report/allureReport
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Upload Allure results
         if: always()
         uses: actions/upload-artifact@v4

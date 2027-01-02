@@ -1,6 +1,6 @@
-# CLAUDE.md (rfr-auth)
+# AGENTS.md (rfr-auth)
 
-Guidance for working in this module. The root `CLAUDE.md` applies as well; details are in `README.md` next to this file.
+Guidance for working in this module. The root `AGENTS.md` applies as well; details are in `README.md` next to this file.
 
 ## Purpose
 
@@ -38,4 +38,4 @@ curl http://localhost:9001/.well-known/openid-configuration    # health check
 
 ## Versioning
 
-Any change inside this module (tests and documentation included) must raise the minor version in `build.gradle` once per branch, compared with `master` (for example `1.0.0` to `1.1.0`). The Claude Code Stop hook `.claude/hooks/check-versions.sh` runs `scripts/check-versions.sh` and blocks the end of a turn until the version is raised.
+Any change inside this module (tests and documentation included) must raise the minor version in `build.gradle` once per branch, compared with `master` (for example `1.0.0` to `1.1.0`). Run `scripts/check-versions.sh` before finishing. The Codex Stop hook also checks this when trusted.

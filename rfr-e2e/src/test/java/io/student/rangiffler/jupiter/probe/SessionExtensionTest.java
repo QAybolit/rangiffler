@@ -9,6 +9,7 @@ import io.student.rangiffler.data.TestUser;
 import io.student.rangiffler.data.UserSession;
 import io.student.rangiffler.data.db.ApiUserRepository;
 import io.student.rangiffler.data.db.AuthUserRepository;
+import io.student.rangiffler.data.fixture.AllureSessionFixture;
 import io.student.rangiffler.data.fixture.UserFixture;
 import io.student.rangiffler.jupiter.annotation.Session;
 import io.student.rangiffler.jupiter.annotation.UiTest;
@@ -25,6 +26,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestReporter;
 import org.junit.jupiter.api.extension.AfterEachCallback;
+import org.junit.jupiter.api.extension.AfterTestExecutionCallback;
 import org.junit.jupiter.api.extension.BeforeTestExecutionCallback;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.extension.ExtensionContext;
@@ -43,6 +45,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.platform.engine.discovery.DiscoverySelectors.selectClass;
@@ -64,8 +67,14 @@ class SessionExtensionTest {
         EngineExecutionResults results = run(GuestSample.class);
 
         assertEquals(
-                List.of("true", "about:blank", "true"),
-                List.of(values(results, "separate").getFirst(), values(results, "url").getFirst(), String.valueOf(GuestSample.OPENED.getFirst().isClosed())),
+                List.of("true", "about:blank", "true", List.of("1:open"), List.of("1:removed")),
+                List.of(
+                        values(results, "separate").getFirst(),
+                        values(results, "url").getFirst(),
+                        String.valueOf(GuestSample.OPENED.getFirst().isClosed()),
+                        values(results, "reported.session"),
+                        values(results, "removed.session")
+                ),
                 "Guest session shared the context of the test, was not blank or was left open after the test"
         );
     }
@@ -96,8 +105,9 @@ class SessionExtensionTest {
         String username = values(results, "username").getFirst();
 
         assertEquals(
-                List.of(AssertionFailedError.class, "1", GONE),
-                List.of(cause(results), values(results, "contexts.after").getFirst(), existence(username)),
+                List.of(AssertionFailedError.class, "1", GONE, List.of("0:open"), List.of("0:removed")),
+                List.of(cause(results), values(results, "contexts.after").getFirst(), existence(username),
+                        values(results, "reported.session"), values(results, "removed.session")),
                 "Failed sign-in did not fail with an assertion, left the session context open or left the user"
         );
     }
@@ -109,12 +119,15 @@ class SessionExtensionTest {
         List<String> usernames = values(results, "username");
 
         assertEquals(
-                List.of(3, List.of(MyTravelsPage.URL, MyTravelsPage.URL), List.of("1"), List.of(GONE, GONE, GONE)),
+                List.of(3, List.of(MyTravelsPage.URL, MyTravelsPage.URL), List.of("1"), List.of(GONE, GONE, GONE),
+                        List.of("1:open", "2:open"), List.of("1:removed", "2:removed")),
                 List.of(
                         (int) usernames.stream().distinct().count(),
                         values(results, "url"),
                         values(results, "contexts.after"),
-                        usernames.stream().map(username -> existence(username)).toList()
+                        usernames.stream().map(username -> existence(username)).toList(),
+                        values(results, "reported.session"),
+                        values(results, "removed.session")
                 ),
                 "Parameters did not get three distinct users, were not signed in or left a context or a user after the test"
         );
@@ -439,6 +452,7 @@ class SessionExtensionTest {
      * Sample test that asks for a guest session next to the page of the test.
      */
     @ProbeTarget
+    @ExtendWith(ContextsProbe.class)
     @UiTest
     static class GuestSample {
 
@@ -503,13 +517,41 @@ class SessionExtensionTest {
     }
 
     /**
-     * Reports how many contexts the browser holds after the session extension has closed its own; only the context of the test is left when nothing leaked.
+     * Reports the session decorators before cleanup and their removal and the browser context count after cleanup.
      */
-    static final class ContextsProbe implements AfterEachCallback {
+    static final class ContextsProbe implements AfterTestExecutionCallback, AfterEachCallback {
+
+        @Override
+        public void afterTestExecution(ExtensionContext context) {
+            sessions(context).forEach(index -> {
+                AllureSessionFixture<?> fixture = fixture(context, index);
+                context.publishReportEntry(
+                        "reported.session",
+                        index + ":" + (fixture == null ? "missing" : fixture.session() != null ? "open" : "empty")
+                );
+            });
+        }
 
         @Override
         public void afterEach(ExtensionContext context) {
+            sessions(context).forEach(index -> context.publishReportEntry(
+                    "removed.session",
+                    index + ":" + (fixture(context, index) == null ? "removed" : "retained")
+            ));
             context.publishReportEntry("contexts.after", String.valueOf(BrowserExtension.getOrCreateBrowser(context).contexts().size()));
+        }
+
+        private static List<Integer> sessions(ExtensionContext context) {
+            return context.getTestMethod().stream()
+                    .flatMap(method -> IntStream.range(0, method.getParameterCount())
+                            .filter(index -> method.getParameters()[index].isAnnotationPresent(Session.class))
+                            .boxed())
+                    .toList();
+        }
+
+        private static AllureSessionFixture<?> fixture(ExtensionContext context, int index) {
+            return context.getStore(ExtensionContext.Namespace.create(SessionExtension.class))
+                    .get("session-" + index, AllureSessionFixture.class);
         }
     }
 

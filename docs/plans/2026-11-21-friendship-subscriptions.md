@@ -223,7 +223,7 @@
 2. `rfr-api`: схема, публикатор, подписка, безопасность WebSocket; интеграционные тесты раздела 10.
 3. `rfr-gql-client`: звено WebSocket, хук подписки, подключение в `PeoplePage`.
 4. `rfr-e2e`: согласованные методы Page Objects (раздел 9) и тесты 1–17, по одному, с тройным прогоном каждого.
-5. Обновить `rfr-api/README.md`, `rfr-gql-client/CLAUDE.md` и `rfr-e2e/CLAUDE.md`.
+5. Обновить `rfr-api/README.md`, `rfr-gql-client/AGENTS.md` и `rfr-e2e/AGENTS.md`.
 
 ## 12. Риски и вопросы
 

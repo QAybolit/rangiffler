@@ -1,17 +1,26 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+## Instruction priority
+
+Follow this repository's conventions and the relevant module's `AGENTS.md` first.
+Apply personal Code, Objects (including Elegant Objects) and test style rules only
+when explicitly requested. In `rfr-e2e`, preserve existing patterns such as
+`Jdbc`, `RandomDataUtils`, `BaseWebTest` and `@BeforeEach`.
+Personal rules on authorization for running tests still apply. Project restrictions
+on pushing and opening pull requests take precedence over Courier instructions.
+
+This file provides guidance to Codex when working with code in this repository.
 
 ## Overview
 
 Rangiffler is a QA.GURU Advanced diploma template (README is in Russian): a photo-travel app with a GraphQL frontend. Students are expected to turn the monolithic `rfr-api` into microservices and add thorough test coverage. Gradle multi-project (`rfr`), Java 25, Gradle 9.7.1, Spring Boot 4.1.1.
 
-| Module | Role | Port | CLAUDE.md |
+| Module | Role | Port | AGENTS.md |
 |---|---|---|---|
-| `rfr-auth` | Spring Authorization Server (OAuth 2.0 / OIDC, Thymeleaf login/register pages) | 9001 | [rfr-auth/CLAUDE.md](rfr-auth/CLAUDE.md) |
-| `rfr-api` | GraphQL backend, OAuth2 Resource Server (JWT, audience `rangiffler-api`) | 8081 | [rfr-api/CLAUDE.md](rfr-api/CLAUDE.md) |
-| `rfr-gql-client` | React 19 + TS + Vite + Apollo frontend (npm project, not part of Gradle) | 3001 | [rfr-gql-client/CLAUDE.md](rfr-gql-client/CLAUDE.md) |
-| `rfr-e2e` | JUnit 6 + Playwright Java + Allure UI tests (auth and profile scenarios, page objects, `@User` test-user extension, a suite extension that checks the database migrations against the backends) | – | [rfr-e2e/CLAUDE.md](rfr-e2e/CLAUDE.md) |
+| `rfr-auth` | Spring Authorization Server (OAuth 2.0 / OIDC, Thymeleaf login/register pages) | 9001 | [rfr-auth/AGENTS.md](rfr-auth/AGENTS.md) |
+| `rfr-api` | GraphQL backend, OAuth2 Resource Server (JWT, audience `rangiffler-api`) | 8081 | [rfr-api/AGENTS.md](rfr-api/AGENTS.md) |
+| `rfr-gql-client` | React 19 + TS + Vite + Apollo frontend (npm project, not part of Gradle) | 3001 | [rfr-gql-client/AGENTS.md](rfr-gql-client/AGENTS.md) |
+| `rfr-e2e` | JUnit 6 + Playwright Java + Allure UI tests (auth and profile scenarios, page objects, `@User` test-user extension, a suite extension that checks the database migrations against the backends) | – | [rfr-e2e/AGENTS.md](rfr-e2e/AGENTS.md) |
 
 ## Required configuration
 
@@ -52,7 +61,7 @@ cd rfr-gql-client && npm run lint && npm run build
 
 ## E2E tests
 
-Rules for writing and running the `rfr-e2e` tests and their settings (`TestConfig` keys, `-D` arguments) are in `rfr-e2e/CLAUDE.md`.
+Rules for writing and running the `rfr-e2e` tests and their settings (`TestConfig` keys, `-D` arguments) are in `rfr-e2e/AGENTS.md`.
 
 ## Architecture
 
@@ -68,3 +77,10 @@ Rules for writing and running the `rfr-e2e` tests and their settings (`TestConfi
 - **Propose before coding:** when asked to create a new class (page object, component, extension, repository, etc.) or to add public methods to an existing class, first list the public methods (signature and a one-line purpose) and wait for my OK. Write the code only after I approve.
 - **Indentation:** use 4 spaces for Java code.
 - **Javadoc:** write Javadoc for every class and for methods that have logic; keep it to one sentence unless the logic is complex. Getters, setters and other trivial methods without logic need no Javadoc. Page Objects and their components (`ui/` package) are the exception: no Javadoc there, their `@Step` annotations describe the methods. UI test classes (the tests under `rfr-e2e/.../test/`) are an exception too: no Javadoc there, their `@DisplayName` describes the scenario. Do not add comments inside code (no inline or block comments describing parts of the code).
+
+## Codex workflow
+
+- Before editing a module, read its `AGENTS.md` even when starting at the repository root.
+- For E2E work use `rfr-page-objects` for Playwright pages and components, `rfr-test-data` for fixtures and preconditions, and `rfr-test-review` for resource ownership. The read-only `test-reviewer` agent is available for delegated reviews.
+- Never push, change Git remotes or aliases, discard work, delete files or Docker volumes, prune Docker, create or merge PRs, or use wrappers to bypass restrictions. Keep Codex policy files protected.
+- Review project hooks with `/hooks` before relying on them. They require Python 3. Run `scripts/check-versions.sh` before finishing, including documentation changes. For changed Java modules run `./gradlew :<module>:compileJava` (use `compileTestJava` for tests). For frontend TypeScript run `npx --no-install tsc --noEmit` and ESLint on changed files from `rfr-gql-client`.

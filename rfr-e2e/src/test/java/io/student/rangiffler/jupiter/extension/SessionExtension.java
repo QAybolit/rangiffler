@@ -4,7 +4,9 @@ import com.microsoft.playwright.impl.junit.BrowserExtension;
 import io.student.rangiffler.data.GuestSession;
 import io.student.rangiffler.data.TestUser;
 import io.student.rangiffler.data.UserSession;
-import io.student.rangiffler.data.fixture.SessionFixture;
+import io.qameta.allure.junitplatform.AllureJunitPlatform;
+import io.student.rangiffler.data.fixture.AllureSessionFixture;
+import io.student.rangiffler.data.fixture.BrowserSessionFixture;
 import io.student.rangiffler.jupiter.annotation.Session;
 import io.student.rangiffler.jupiter.annotation.User;
 import io.student.rangiffler.network.GqlStubs;
@@ -64,14 +66,14 @@ public final class SessionExtension implements BeforeEachCallback, ParameterReso
     public Object resolveParameter(ParameterContext parameterContext, ExtensionContext extensionContext) {
         validate(parameterContext, extensionContext);
         if (isGuest(parameterContext)) {
-            SessionFixture guest = open(parameterContext, extensionContext);
-            return new GuestSession(guest.page(), stubs(parameterContext, guest));
+            BrowserSessionFixture guest = open(parameterContext, extensionContext, "guest");
+            return new GuestSession(guest.session(), stubs(parameterContext, guest));
         }
         TestUser user = UserExtension.fixture(parameterContext, extensionContext).user();
-        SessionFixture fixture = open(parameterContext, extensionContext);
+        BrowserSessionFixture fixture = open(parameterContext, extensionContext, user.username());
         Optional<GqlStubs> stubs = stubs(parameterContext, fixture);
-        new SignIn().signIn(fixture.page(), user.username(), user.password());
-        return new UserSession(fixture.page(), user, stubs);
+        new SignIn().signIn(fixture.session(), user.username(), user.password());
+        return new UserSession(fixture.session(), user, stubs);
     }
 
     /**
@@ -87,7 +89,7 @@ public final class SessionExtension implements BeforeEachCallback, ParameterReso
      */
     @Override
     public void afterEach(ExtensionContext context) {
-        release(context, SESSION, SessionFixture.class, SessionFixture::close);
+        release(context, SESSION, AllureSessionFixture.class, AllureSessionFixture::close);
     }
 
     private static void validate(ParameterContext parameterContext, ExtensionContext extensionContext) {
@@ -106,23 +108,31 @@ public final class SessionExtension implements BeforeEachCallback, ParameterReso
     /**
      * Opens the context and registers it for closing before anything else can fail, then starts its trace before the sign-in, so a failed sign-in is recorded.
      */
-    private static SessionFixture open(ParameterContext parameterContext, ExtensionContext extensionContext) {
+    private static BrowserSessionFixture open(ParameterContext parameterContext, ExtensionContext extensionContext, String name) {
         int index = parameterContext.getIndex();
-        SessionFixture fixture = SessionFixture.create(BrowserExtension.getOrCreateBrowser(extensionContext).newContext(PlaywrightOptions.contextOptions()));
-        extensionContext.getStore(NAMESPACE).put(SESSION + index, fixture);
-        ThemeExtension.mode(extensionContext).ifPresent(mode -> ThemeExtension.apply(fixture.page().context(), mode));
+        BrowserSessionFixture fixture = new BrowserSessionFixture(
+                () -> BrowserExtension.getOrCreateBrowser(extensionContext).newContext(PlaywrightOptions.contextOptions())
+        );
+        AllureSessionFixture<?> reported = new AllureSessionFixture<>(
+                fixture,
+                name,
+                AllureJunitPlatform.scopeKey(extensionContext.getUniqueId())
+        );
+        extensionContext.getStore(NAMESPACE).put(SESSION + index, reported);
+        reported.create();
+        ThemeExtension.mode(extensionContext).ifPresent(mode -> ThemeExtension.apply(fixture.session().context(), mode));
         extensionContext.getStore(NAMESPACE).put(
                 TRACE + index,
-                ContextTrace.started(fixture.page().context(), "trace-session-" + index + ".zip", extensionContext.getDisplayName())
+                ContextTrace.started(fixture.session().context(), "trace-session-" + index + ".zip", extensionContext.getDisplayName())
         );
-        ContextTimeouts.apply(fixture.page().context());
+        ContextTimeouts.apply(fixture.session().context());
         return fixture;
     }
 
     /**
      * Gives the session the stubs of its context only when {@code @Session} asks for them; the fixture closes them before the context.
      */
-    private static Optional<GqlStubs> stubs(ParameterContext parameterContext, SessionFixture fixture) {
+    private static Optional<GqlStubs> stubs(ParameterContext parameterContext, BrowserSessionFixture fixture) {
         return parameterContext.findAnnotation(Session.class).orElseThrow().useStubs()
                 ? Optional.of(fixture.stubs())
                 : Optional.empty();

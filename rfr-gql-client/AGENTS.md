@@ -1,6 +1,6 @@
-# CLAUDE.md (rfr-gql-client)
+# AGENTS.md (rfr-gql-client)
 
-Guidance for working in this module. The root `CLAUDE.md` applies as well (its Java-specific rules concern the Java modules only); details are in `README.md` next to this file.
+Guidance for working in this module. The root `AGENTS.md` applies as well (its Java-specific rules concern the Java modules only); details are in `README.md` next to this file.
 
 ## Purpose
 
@@ -53,4 +53,4 @@ Each operation lives in its own hook in `src/hooks`, and the operation names are
 
 ## Versioning
 
-Any change inside this module (tests and documentation included) must raise the minor version in `package.json` once per branch, compared with `master` (for example `1.0.0` to `1.1.0`). Use `npm version <new> --no-git-tag-version`, which also updates `package-lock.json`. The Claude Code Stop hook `.claude/hooks/check-versions.sh` runs `scripts/check-versions.sh` and blocks the end of a turn until the version is raised.
+Any change inside this module (tests and documentation included) must raise the minor version in `package.json` once per branch, compared with `master` (for example `1.0.0` to `1.1.0`). Use `npm version <new> --no-git-tag-version`, which also updates `package-lock.json`. Run `scripts/check-versions.sh` before finishing. The Codex Stop hook also checks this when trusted.

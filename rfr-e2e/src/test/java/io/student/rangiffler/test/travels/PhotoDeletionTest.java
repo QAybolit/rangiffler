@@ -7,9 +7,7 @@ import io.student.rangiffler.domain.Notification;
 import io.student.rangiffler.jupiter.annotation.UiTest;
 import io.student.rangiffler.jupiter.annotation.User;
 import io.student.rangiffler.network.AwaitedGqlOperation;
-import io.student.rangiffler.network.GqlStubs;
 import io.student.rangiffler.ui.page.MyTravelsPage;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -19,14 +17,12 @@ import org.junit.jupiter.api.Test;
 class PhotoDeletionTest extends BaseTravelsTest {
 
     @Test
-    @Disabled("The backend keeps photos in mocks, so a deleted photo comes back after a reload")
     @DisplayName("Deleted photo is gone from the feed after a reload")
-    void shouldDeletePhoto(@User TestUser user, GqlStubs stubs) {
+    void shouldDeletePhoto(@User TestUser user) {
         MyTravelsPage feed = openFeed(user).shouldHavePhotoCount(4);
         feed.photo("Амстердам!").clickDelete();
         feed.shouldHaveNotification(Notification.PHOTO_DELETED);
-        stubs.shouldReturnBody("GetFeed", "gql/GetFeedWithoutAmsterdam.json");
         new AwaitedGqlOperation(page, "GetFeed", feed::reload).await();
-        feed.shouldHavePhotoCount(3).shouldNotHavePhotos("Амстердам!");
+        feed.shouldNotHavePhotos("Амстердам!").shouldHavePhotoCount(3);
     }
 }
