@@ -17,7 +17,7 @@ public final class TestConfig {
     private static final String DB_PASSWORD = value("dbPassword", "secret");
     private static final String BROWSER = value("browser", "chromium");
     private static final boolean HEADLESS = Boolean.parseBoolean(value("headless", "true"));
-    private static final boolean STAND_CHECK = Boolean.parseBoolean(value("standCheck", "false"));
+    private static final boolean STAND_CHECK = Boolean.parseBoolean(value("standCheck", "true"));
     private static final String COMMIT = value("commit", "unknown");
     private static final Path ALLURE_RESULTS = Path.of(System.getProperty("allure.results.directory", "build/allure-results"));
     private static final boolean MIGRATION_CHECK = Boolean.parseBoolean(value("migrationCheck", "false"));
