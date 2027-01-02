@@ -115,6 +115,7 @@ tasks.register('e2e', Test) {
     testClassesDirs = sourceSets.test.output.classesDirs
     classpath = sourceSets.test.runtimeClasspath
     systemProperty 'rfr.migrationCheck', 'true'
+    ignoreFailures = providers.gradleProperty('ciAllowKnownIssues').map { it.toBoolean() }.getOrElse(false)
     useJUnitPlatform {
         includeTags 'ui'
         excludeTags 'probe'
