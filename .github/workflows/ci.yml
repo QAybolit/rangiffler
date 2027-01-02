@@ -43,8 +43,14 @@ jobs:
               - 'rfr-api/**'
             e2e:
               - 'rfr-e2e/**'
+              - 'scripts/**'
             frontend:
               - 'rfr-gql-client/**'
+      - uses: actions/checkout@v4
+        if: steps.filter.outputs.ci == 'true' || steps.filter.outputs.e2e == 'true'
+      - name: Test the Allure resolution check
+        if: steps.filter.outputs.ci == 'true' || steps.filter.outputs.e2e == 'true'
+        run: python3 -m unittest discover -s scripts -p 'test_check_e2e_resolutions.py'
 
   backend:
     needs: changes
